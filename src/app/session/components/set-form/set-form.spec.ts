@@ -6,7 +6,8 @@ import { ExerciseSetType } from '@domain/model/exercise-set/exercise-set.model';
 import { HarnessLoader } from '@angular/cdk/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { MatButtonToggleGroupHarness } from '@angular/material/button-toggle/testing';
-import { Mock } from 'vitest';
+import { signal, WritableSignal } from '@angular/core';
+import { LibraryStore } from '@store/library.store';
 
 describe('SetForm', () => {
   let component: SetForm;
@@ -26,23 +27,25 @@ describe('SetForm', () => {
     fixture.detectChanges();
   };
 
-  let exerciseStoreMock: { getExerciseById: Mock };
+  let libraryStoreMock: {
+    exerciseById: WritableSignal<Record<string, { unitsOfMeasurement: ExerciseSetType[] }>>;
+  };
 
   const deadliftsId = 'deadlifts';
   const frontSplitId = 'front-splits';
-  const exercises: Record<string, { supportedSetTypes: ExerciseSetType[] }> = {
-    [frontSplitId]: { supportedSetTypes: ['iso', 'bodyweight', 'weight'] },
-    [deadliftsId]: { supportedSetTypes: ['weight'] },
+  const exercises: Record<string, { unitsOfMeasurement: ExerciseSetType[] }> = {
+    [frontSplitId]: { unitsOfMeasurement: ['iso', 'bodyweight', 'weight'] },
+    [deadliftsId]: { unitsOfMeasurement: ['weight'] },
   };
 
   beforeEach(async () => {
-    exerciseStoreMock = {
-      getExerciseById: vi.fn().mockImplementation((exerciseId: string) => exercises[exerciseId]),
+    libraryStoreMock = {
+      exerciseById: signal(exercises)
     };
 
     await TestBed.configureTestingModule({
       imports: [SetForm],
-      providers: [{ provide: ExerciseStore, useValue: exerciseStoreMock }],
+      providers: [{ provide: LibraryStore, useValue: libraryStoreMock }],
     }).compileComponents();
 
     fixture = TestBed.createComponent(SetForm);

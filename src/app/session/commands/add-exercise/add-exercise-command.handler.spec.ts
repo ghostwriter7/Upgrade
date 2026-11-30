@@ -2,25 +2,23 @@ import { describe, Mock, test, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { SessionStateHolder } from '../../store/session-state-holder.store';
 import { AddExerciseCommandHandler } from './add-exercise-command.handler';
-import { EventBus } from '@common/routers/event/event-bus';
 import { AddExerciseCommand } from './add-exercise.command';
 import { Session } from '@domain/model/session/session.model';
-import { ExerciseLogCreatedEvent } from '../../events/exercise-log-created/exercise-log-created.event';
-import { SessionUpdatedEvent } from '@session/events/session-updated/session-updated.event';
+import { ExerciseLogRepository } from '@persistence/repository/exercise-log.repository';
 
 describe('AddExerciseCommandHandler', () => {
-  let eventBus: { publish: Mock };
   let sessionStateHolder: { session: Mock; set: Mock };
   let handler: AddExerciseCommandHandler;
+  let exerciseLogRepository: { saveLogs: Mock  };
 
   beforeEach(() => {
-    eventBus = { publish: vi.fn() };
     sessionStateHolder = { session: vi.fn(), set: vi.fn() };
+    exerciseLogRepository = { saveLogs: vi.fn() };
 
     TestBed.configureTestingModule({
       providers: [
-        { provide: EventBus, useValue: eventBus },
         { provide: SessionStateHolder, useValue: sessionStateHolder },
+        { provide: ExerciseLogRepository, useValue: exerciseLogRepository },
         AddExerciseCommandHandler,
       ],
     });
@@ -46,18 +44,10 @@ describe('AddExerciseCommandHandler', () => {
       ]),
     });
     expect(sessionStateHolder.set).toHaveBeenCalledWith(sessionMatcher);
-    expect(eventBus.publish).toHaveBeenCalledTimes(4);
-    expect(eventBus.publish).toHaveBeenNthCalledWith(1, new SessionUpdatedEvent(sessionMatcher));
-    const matcher = (exerciseId: string) =>
-      new ExerciseLogCreatedEvent(
-        expect.objectContaining({
-          sessionId: session.id,
-          exerciseId,
-          id: expect.any(String),
-        }),
-      );
-    expect(eventBus.publish).toHaveBeenNthCalledWith(2, matcher('chin-ups'));
-    expect(eventBus.publish).toHaveBeenNthCalledWith(3, matcher('pull-ups'));
-    expect(eventBus.publish).toHaveBeenNthCalledWith(4, matcher('deadlifts'));
+    expect(exerciseLogRepository.saveLogs).toHaveBeenCalledWith([
+      expect.objectContaining({ exerciseId: 'chin-ups' }),
+      expect.objectContaining({ exerciseId: 'pull-ups' }),
+      expect.objectContaining({ exerciseId: 'deadlifts' }),
+    ]);
   });
 });

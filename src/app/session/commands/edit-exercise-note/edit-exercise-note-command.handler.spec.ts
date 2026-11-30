@@ -1,25 +1,24 @@
 import { describe, Mock, test, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { SessionStateHolder } from '../../store/session-state-holder.store';
-import { EventBus } from '@common/routers/event/event-bus';
 import { Session } from '@domain/model/session/session.model';
 import { EditExerciseNoteCommandHandler } from './edit-exercise-note-command.handler';
 import { EditExerciseNoteCommand } from './edit-exercise-note.command';
-import { ExerciseLogUpdatedEvent } from '../../events/exercise-log-updated/exercise-log-updated.event';
+import { ExerciseLogRepository } from '@persistence/repository/exercise-log.repository';
 
 describe('EditExerciseNoteCommandHandler', () => {
-  let eventBus: { publish: Mock };
   let sessionStateHolder: { session: Mock; set: Mock };
   let handler: EditExerciseNoteCommandHandler;
+  let exerciseLogRepository: { update: Mock };
 
   beforeEach(() => {
-    eventBus = { publish: vi.fn() };
     sessionStateHolder = { session: vi.fn(), set: vi.fn() };
+    exerciseLogRepository = { update: vi.fn() };
 
     TestBed.configureTestingModule({
       providers: [
-        { provide: EventBus, useValue: eventBus },
         { provide: SessionStateHolder, useValue: sessionStateHolder },
+        { provide: ExerciseLogRepository, useValue: exerciseLogRepository },
         EditExerciseNoteCommandHandler,
       ],
     });
@@ -38,8 +37,6 @@ describe('EditExerciseNoteCommandHandler', () => {
     handler.handle(command);
 
     expect(sessionStateHolder.set).toHaveBeenCalledWith(expectedSession);
-    expect(eventBus.publish).toHaveBeenCalledExactlyOnceWith(
-      new ExerciseLogUpdatedEvent(exerciseLog),
-    );
+    expect(exerciseLogRepository.update).toHaveBeenCalledExactlyOnceWith(exerciseLog);
   });
 });

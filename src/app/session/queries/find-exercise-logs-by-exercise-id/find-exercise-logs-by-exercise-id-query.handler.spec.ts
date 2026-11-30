@@ -53,10 +53,10 @@ describe('FindExerciseLogsByExerciseIdQueryHandler', () => {
     expect(setRepositoryMock.getAllBeExerciseId).toHaveBeenCalledExactlyOnceWith(exerciseId);
   });
 
-  const logMatcher = (id: string, sessionId: string, ...reps: number[]) =>
+  const logMatcher = (id: string, exerciseLogId: string, ...reps: number[]) =>
     expect.objectContaining({
       id,
-      sessionId,
+      exerciseLogId,
       sets: expect.arrayContaining(
         reps.map((reps, index) => expect.objectContaining({ type: 'bodyweight', index, reps })),
       ),
@@ -68,14 +68,14 @@ describe('FindExerciseLogsByExerciseIdQueryHandler', () => {
       log({ createdAt: Temporal.Instant.from('2026-07-07T15:00:00Z') }),
       log({ createdAt: Temporal.Instant.from('2026-07-07T09:00:00Z') }),
     ];
-    const [sessionA, sessionB, sessionC] = logs.map(({ sessionId }) => sessionId);
+    const [logA, logB, logC] = logs;
     const sets = [
-      bwSet(1, 10, { sessionId: sessionA, exerciseId }),
-      bwSet(0, 8, { sessionId: sessionA, exerciseId }),
-      bwSet(0, 3, { sessionId: sessionB, exerciseId }),
-      bwSet(2, 5, { sessionId: sessionB, exerciseId }),
-      bwSet(1, 4, { sessionId: sessionB, exerciseId }),
-      bwSet(0, 12, { sessionId: sessionC, exerciseId }),
+      bwSet(1, 10, { exerciseLogId: logA.id, exerciseId }),
+      bwSet(0, 8, { exerciseLogId: logA.id, exerciseId }),
+      bwSet(0, 3, { exerciseLogId: logB.id, exerciseId }),
+      bwSet(2, 5, { exerciseLogId: logB.id, exerciseId }),
+      bwSet(1, 4, { exerciseLogId: logB.id, exerciseId }),
+      bwSet(0, 12, { exerciseLogId: logC.id, exerciseId }),
     ];
     exerciseLogRepositoryMock.getAllLogsByExerciseId.mockResolvedValue(logs);
     setRepositoryMock.getAllBeExerciseId.mockResolvedValue(sets);
@@ -84,9 +84,9 @@ describe('FindExerciseLogsByExerciseIdQueryHandler', () => {
 
     expect(result).toEqual(
       expect.arrayContaining([
-        logMatcher(logs[1].id, sessionB, 3, 4, 5),
-        logMatcher(logs[2].id, sessionC, 12),
-        logMatcher(logs[0].id, sessionA, 8, 10),
+        logMatcher(logs[1].id, logB.id, 3, 4, 5),
+        logMatcher(logs[2].id, logC.id, 12),
+        logMatcher(logs[0].id, logA.id, 8, 10),
       ]),
     );
     expect(exerciseLogRepositoryMock.getAllLogsByExerciseId).toHaveBeenCalledExactlyOnceWith(

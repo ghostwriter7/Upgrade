@@ -37,12 +37,14 @@ describe('FindSessionsByDateQueryHandler', () => {
   const log = (sessionId: string, exerciseId: string, index: number) =>
     new ExerciseLog(sessionId, exerciseId).withIndex(index);
 
-  const set = (sessionId: string, exerciseId: string, index: number): BodyweightSet => ({
-    sessionId,
+  const set = (exerciseLogId: string, exerciseId: string, index: number): BodyweightSet => ({
     exerciseId,
+    exerciseLogId,
     index,
     id: createNanoId(),
-    reps: index + 1,
+    data: {
+      reps: index + 1,
+    },
     type: 'bodyweight',
   });
 

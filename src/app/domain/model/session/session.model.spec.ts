@@ -47,7 +47,12 @@ describe('Session', () => {
 
     it('should return false when there is at least one set associated with at least one exercise', () => {
       const session = sessionWithExercises('chin-ups', 'pull-ups', 'dips');
-      session.addSet(bwSet(0, 5, { sessionId: session.id, exerciseId: 'dips' }));
+      session.addSet(
+        bwSet(0, 5, {
+          exerciseLogId: session.exerciseLogs.find((log) => log.exerciseId === 'dips')!.id,
+          exerciseId: 'dips',
+        }),
+      );
 
       expect(session.isEmpty).toEqual(false);
     });

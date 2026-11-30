@@ -1,23 +1,24 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { ExerciseDropdown } from './exercise-dropdown';
-import { createExerciseStoreMock, ExerciseStoreMock } from '@test/mocks/exercise-store.mock';
+import { createLibraryStoreMock, LibraryStoreMock } from '@test/mocks/library-store.mock';
 import { HarnessLoader } from '@angular/cdk/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { MatAutocompleteHarness } from '@angular/material/autocomplete/testing';
+import { LibraryStore } from '@store/library.store';
 
 describe('ExerciseDropdown', () => {
   let component: ExerciseDropdown;
   let fixture: ComponentFixture<ExerciseDropdown>;
   let loader: HarnessLoader;
-  let exerciseStoreMock: ExerciseStoreMock;
+  let exerciseStoreMock: LibraryStoreMock;
 
   beforeEach(async () => {
-    exerciseStoreMock = createExerciseStoreMock();
+    exerciseStoreMock = createLibraryStoreMock();
 
     await TestBed.configureTestingModule({
       imports: [ExerciseDropdown],
-      providers: [{ provide: ExerciseStore, useValue: exerciseStoreMock }],
+      providers: [{ provide: LibraryStore, useValue: exerciseStoreMock }],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ExerciseDropdown);

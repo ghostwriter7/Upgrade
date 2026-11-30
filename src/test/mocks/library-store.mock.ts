@@ -14,7 +14,7 @@ const exercise = (id: string, name: string): Exercise => ({
   type: 'strength',
 });
 
-export const createExerciseStoreMock = () => ({
+export const createLibraryStoreMock = () => ({
   exercises: signal([
     exercise('back-squats', 'Back Squats'),
     exercise('chin-ups', 'Chin Ups'),
@@ -24,6 +24,6 @@ export const createExerciseStoreMock = () => ({
   ]),
 });
 
-export interface ExerciseStoreMock {
+export interface LibraryStoreMock {
   exercises: WritableSignal<Exercise[]>;
 }

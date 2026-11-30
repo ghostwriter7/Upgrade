@@ -31,10 +31,10 @@ describe('FindMediaAndMeasurementsByExerciseLogIdQueryHandler', () => {
   });
 
   const measurement = (measurementId: string, mediaId: string) =>
-    new AngleMeasurement(measurementId, mediaId, 'exerciseId', 'exerciseLogId', 120, []);
+    new AngleMeasurement(measurementId, mediaId, 'exerciseLogId', 120, []);
 
   const media = (mediaId: string) =>
-    new ExerciseMedia(mediaId, 'exerciseId', 'exerciseLogId', new Blob(), new Size(100, 100));
+    new ExerciseMedia(mediaId, 'exerciseId', 'exerciseLogId', new Size(100, 100));
 
   it('should return the query type it can handle', () =>
     expect(handler.appliesTo()).toBe(FindMediaAndMeasurementsByExerciseLogIdQuery));

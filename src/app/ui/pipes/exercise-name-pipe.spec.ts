@@ -1,16 +1,18 @@
 import { ExerciseNamePipe } from './exercise-name-pipe';
 import { beforeAll, Mock, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
-import { ExerciseStore } from '../../store/exercises.store';
+import { LibraryStore } from '@store/library.store';
+import { signal, WritableSignal } from '@angular/core';
+import { Exercise } from '@domain/model/exercise.model';
 
 describe('ExerciseNamePipe', () => {
   let pipe: ExerciseNamePipe;
-  let exerciseStore: { getExerciseById: Mock };
+  let libraryStore: { exerciseById: WritableSignal<Record<string, Pick<Exercise, 'name'> | undefined>> };
 
   beforeAll(() => {
-    exerciseStore = { getExerciseById: vi.fn() };
+    libraryStore = { exerciseById: signal({}) };
     TestBed.configureTestingModule({
-      providers: [ExerciseNamePipe, { provide: ExerciseStore, useValue: exerciseStore }],
+      providers: [ExerciseNamePipe, { provide: LibraryStore, useValue: libraryStore }],
     });
     pipe = TestBed.inject(ExerciseNamePipe);
   });
@@ -18,11 +20,11 @@ describe('ExerciseNamePipe', () => {
   it('create an instance', () => expect(pipe).toBeTruthy());
 
   test.each([
-    { value: 'chin-ups', returnedValue: { name: 'Chin-ups' }, expected: 'Chin-ups' },
-    { value: 'chin-ups', returnedValue: undefined, expected: 'Unknown Exercise' },
-  ])('should return correct exercise name for %s', ({ value, returnedValue, expected }) => {
-    exerciseStore.getExerciseById.mockReturnValueOnce(returnedValue);
+    { exerciseId: 'chin-ups', exercise: { name: 'Chin-ups' }, expected: 'Chin-ups' },
+    { exerciseId: 'chin-ups', exercise: undefined, expected: 'Unknown Exercise' },
+  ])('should return correct exercise name for %s', ({ exerciseId, exercise, expected }) => {
+    libraryStore.exerciseById.set({ [exerciseId]: exercise });
 
-    expect(pipe.transform(value)).toBe(expected);
+    expect(pipe.transform(exerciseId)).toBe(expected);
   });
 });

@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { ExerciseEditor } from './exercise-editor';
+import ExerciseEditor from './exercise-editor';
 
 describe('ExerciseEditor', () => {
   let component: ExerciseEditor;

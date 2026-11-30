@@ -43,11 +43,11 @@ describe('SessionStore', () => {
   const expectSessionsByDate = (expected: Record<string, Session[]>) =>
     expect(store.sessionsByDate()).toEqual(expected);
 
-  const expectCountsByMonthAndYear = (expected: Record<string, Record<number, number>>) =>
-    expect(store.countsByMonthAndYear()).toEqual(expected);
+  const expectSessionsByMonthAndYear = (expected: Record<string, Record<number, Session[]>>) =>
+    expect(store.sessionsByMonthAndYear()).toEqual(expected);
 
   const sessionRepositoryMockFactory = () => ({
-    getCountsByMonthAndYear: vi.fn(),
+    getSessionsByMonthAndYear: vi.fn(),
     save: vi.fn(),
   });
 
@@ -137,26 +137,24 @@ describe('SessionStore', () => {
       await flushEffectsAndPromises();
     });
 
-    const savedCounts = { 1: 1, 3: 1 };
-    it('should fetch counts from the repository when there is no cached entry', async () => {
-      sessionRepositoryMock.getSessionsByMonthAndYear.mockResolvedValueOnce(savedCounts);
+    const savedSessions = { 1: [Session.createEmpty()], 3: [Session.createEmpty()] };
+    it('should fetch sessions from the repository when there is no cached entry', async () => {
+      sessionRepositoryMock.getSessionsByMonthAndYear.mockResolvedValueOnce(savedSessions);
 
-      const counts = await store.getCountsByMonthAndYear(7, 2026);
+      const sessions = await store.getSessionsByMonthAndYear(7, 2026);
 
-      expect(counts).toEqual(savedCounts);
-      expect(sessionRepositoryMock.getSessionsByMonthAndYear).toHaveBeenCalledExactlyOnceWith(
-        7,
-        2026,
-      );
+      expect(sessions).toEqual(savedSessions);
+      expect(sessionRepositoryMock.getSessionsByMonthAndYear)
+        .toHaveBeenCalledExactlyOnceWith(7, 2026);
     });
 
-    it('should return counts from the cache when it is available', async () => {
-      sessionRepositoryMock.getSessionsByMonthAndYear.mockResolvedValueOnce(savedCounts);
-      await store.getCountsByMonthAndYear(7, 2026);
+    it('should return sessions from the cache when it is available', async () => {
+      sessionRepositoryMock.getSessionsByMonthAndYear.mockResolvedValueOnce(savedSessions);
+      await store.getSessionsByMonthAndYear(7, 2026);
 
-      const counts = await store.getCountsByMonthAndYear(7, 2026);
+      const sessions = await store.getSessionsByMonthAndYear(7, 2026);
 
-      expect(counts).toEqual(savedCounts);
+      expect(sessions).toEqual(savedSessions);
       expect(sessionRepositoryMock.getSessionsByMonthAndYear).toHaveBeenCalledTimes(1);
     });
   });
@@ -167,7 +165,7 @@ describe('SessionStore', () => {
       store.updateCache(sessionOne);
 
       expectSessionsByDate({ [sessionOne.isoDate]: [sessionOne] });
-      expectCountsByMonthAndYear({ [yearMonthId]: { [sessionOne.dayOfMonth]: 1 } });
+      expectSessionsByMonthAndYear({ [yearMonthId]: { [sessionOne.dayOfMonth]: [sessionOne] } });
     });
 
     it('should properly save a new session when an existing session for the same day exists', () => {
@@ -178,7 +176,7 @@ describe('SessionStore', () => {
       store.updateCache(sessionTwo);
 
       expectSessionsByDate({ [sessionTwo.isoDate]: [sessionOne, sessionTwo] });
-      expectCountsByMonthAndYear({ [yearMonthId]: { [sessionTwo.dayOfMonth]: 2 } });
+      expectSessionsByMonthAndYear({ [yearMonthId]: { [sessionTwo.dayOfMonth]: [sessionOne, sessionTwo] } });
     });
 
     it('should properly save a new session when another session exists in the cache for another day', () => {
@@ -192,10 +190,10 @@ describe('SessionStore', () => {
         [sessionOne.isoDate]: [sessionOne],
         [sessionThree.isoDate]: [sessionThree],
       });
-      expectCountsByMonthAndYear({
+      expectSessionsByMonthAndYear({
         [yearMonthId]: {
-          [sessionOne.dayOfMonth]: 1,
-          [sessionThree.dayOfMonth]: 1,
+          [sessionOne.dayOfMonth]: [sessionOne],
+          [sessionThree.dayOfMonth]: [sessionThree],
         },
       });
     });
@@ -209,7 +207,7 @@ describe('SessionStore', () => {
       store.updateCache(updatedSession);
 
       expectSessionsByDate({ [updatedSession.isoDate]: [updatedSession] });
-      expectCountsByMonthAndYear({ [yearMonthId]: { [updatedSession.dayOfMonth]: 1 } });
+      expectSessionsByMonthAndYear({ [yearMonthId]: { [updatedSession.dayOfMonth]: [updatedSession] } });
     });
   });
 
@@ -221,7 +219,7 @@ describe('SessionStore', () => {
       store.delete(sessionOne);
 
       expectSessionsByDate({ [sessionOne.isoDate]: [] });
-      expectCountsByMonthAndYear({ [yearMonthId]: { [sessionOne.dayOfMonth]: 0 } });
+      expectSessionsByMonthAndYear({ [yearMonthId]: { [sessionOne.dayOfMonth]: [] } });
     });
 
     it('should delete a session when another session exists for the same day', () => {
@@ -232,7 +230,7 @@ describe('SessionStore', () => {
       store.delete(sessionOne);
 
       expectSessionsByDate({ [sessionTwo.isoDate]: [sessionTwo] });
-      expectCountsByMonthAndYear({ [yearMonthId]: { [sessionTwo.dayOfMonth]: 1 } });
+      expectSessionsByMonthAndYear({ [yearMonthId]: { [sessionTwo.dayOfMonth]: [sessionTwo] } });
     });
 
     it('should delete a session when another session exists in the cache (different day)', () => {
@@ -243,8 +241,8 @@ describe('SessionStore', () => {
       store.delete(sessionOne);
 
       expectSessionsByDate({ [sessionOne.isoDate]: [], [sessionThree.isoDate]: [sessionThree] });
-      expectCountsByMonthAndYear({
-        [yearMonthId]: { [sessionOne.dayOfMonth]: 0, [sessionThree.dayOfMonth]: 1 },
+      expectSessionsByMonthAndYear({
+        [yearMonthId]: { [sessionOne.dayOfMonth]: [], [sessionThree.dayOfMonth]: [sessionThree] },
       });
     });
   });

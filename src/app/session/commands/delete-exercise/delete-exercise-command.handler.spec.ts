@@ -1,27 +1,24 @@
 import { describe, Mock, test, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { SessionStateHolder } from '../../store/session-state-holder.store';
-import { EventBus } from '@common/routers/event/event-bus';
 import { Session } from '@domain/model/session/session.model';
 import { DeleteExerciseCommand } from './delete-exercise.command';
 import { DeleteExerciseCommandHandler } from './delete-exercise-command.handler';
-import { ExerciseLogDeletedEvent } from '../../events/exercise-log-deleted/exercise-log-deleted.event';
-import { ExerciseLogUpdatedEvent } from '../../events/exercise-log-updated/exercise-log-updated.event';
-import { SessionUpdatedEvent } from '@session/events/session-updated/session-updated.event';
+import { ExerciseLogRepository } from '@persistence/repository/exercise-log.repository';
 
 describe('DeleteExerciseCommandHandler', () => {
-  let eventBus: { publish: Mock };
   let sessionStateHolder: { session: Mock; set: Mock };
   let handler: DeleteExerciseCommandHandler;
+  let exerciseLogRepository: { deleteById: Mock; updateLogs: Mock; };
 
   beforeEach(() => {
-    eventBus = { publish: vi.fn() };
     sessionStateHolder = { session: vi.fn(), set: vi.fn() };
+    exerciseLogRepository = { deleteById: vi.fn(), updateLogs: vi.fn() };
 
     TestBed.configureTestingModule({
       providers: [
-        { provide: EventBus, useValue: eventBus },
         { provide: SessionStateHolder, useValue: sessionStateHolder },
+        { provide: ExerciseLogRepository, useValue: exerciseLogRepository },
         DeleteExerciseCommandHandler,
       ],
     });
@@ -43,9 +40,8 @@ describe('DeleteExerciseCommandHandler', () => {
 
     expectedSession.exerciseLogs = [];
     expect(sessionStateHolder.set).toHaveBeenCalledWith(expectedSession);
-    expect(eventBus.publish).toHaveBeenNthCalledWith(1, new SessionUpdatedEvent(expectedSession));
-    expect(eventBus.publish).toHaveBeenNthCalledWith(2, new ExerciseLogDeletedEvent(exerciseLog));
-    expect(eventBus.publish).toHaveBeenCalledTimes(2);
+    expect(exerciseLogRepository.deleteById).toHaveBeenCalledWith(exerciseLog.id);
+    expect(exerciseLogRepository.updateLogs).toHaveBeenCalledWith(expectedSession.exerciseLogs);
   });
 
   test('should dispatch ExerciseLogUpdatedEvents for re-indexed logs', () => {
@@ -58,16 +54,7 @@ describe('DeleteExerciseCommandHandler', () => {
     handler.handle(command);
 
     expect(sessionStateHolder.set).toHaveBeenCalledWith(expectedSession);
-    expect(eventBus.publish).toHaveBeenCalledTimes(4);
-    expect(eventBus.publish).toHaveBeenNthCalledWith(1, new SessionUpdatedEvent(expectedSession));
-    expect(eventBus.publish).toHaveBeenNthCalledWith(2, new ExerciseLogDeletedEvent(exerciseLog));
-    expect(eventBus.publish).toHaveBeenNthCalledWith(
-      3,
-      new ExerciseLogUpdatedEvent(expectedSession.exerciseLogs[0]),
-    );
-    expect(eventBus.publish).toHaveBeenNthCalledWith(
-      4,
-      new ExerciseLogUpdatedEvent(expectedSession.exerciseLogs[1]),
-    );
+    expect(exerciseLogRepository.deleteById).toHaveBeenCalledWith(exerciseLog.id);
+    expect(exerciseLogRepository.updateLogs).toHaveBeenCalledWith(expectedSession.exerciseLogs);
   });
 });

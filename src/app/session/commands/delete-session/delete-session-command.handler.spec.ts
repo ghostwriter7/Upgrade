@@ -1,29 +1,28 @@
 import { describe, Mock, test, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
-import { EventBus } from '@common/routers/event/event-bus';
 import { Session } from '@domain/model/session/session.model';
 import { DeleteSessionCommand } from './delete-session-command';
 import { DeleteSessionCommandHandler } from './delete-session-command.handler';
 import { SessionStore } from '@store/session/session.store';
-import { SessionDeletedEvent } from '../../events/delete-session/session-deleted.event';
 import { SessionStateHolder } from '../../store/session-state-holder.store';
+import { SessionRepository } from '@persistence/repository/session.repository';
 
 describe('DeleteSessionCommandHandler', () => {
-  let eventBus: { publish: Mock };
   let sessionStore: { delete: Mock };
   let sessionStateHolder: { set: Mock };
   let handler: DeleteSessionCommandHandler;
+  let sessionRepository: { deleteById: Mock };
 
   beforeEach(() => {
-    eventBus = { publish: vi.fn() };
     sessionStore = { delete: vi.fn() };
     sessionStateHolder = { set: vi.fn() };
+    sessionRepository = { deleteById: vi.fn() };
 
     TestBed.configureTestingModule({
       providers: [
-        { provide: EventBus, useValue: eventBus },
         { provide: SessionStore, useValue: sessionStore },
         { provide: SessionStateHolder, useValue: sessionStateHolder },
+        { provide: SessionRepository, useValue: sessionRepository },
         DeleteSessionCommandHandler,
       ],
     });
@@ -42,12 +41,7 @@ describe('DeleteSessionCommandHandler', () => {
     handler.handle(command);
 
     expect(sessionStore.delete).toHaveBeenCalledExactlyOnceWith(command.session);
-    expect(eventBus.publish).toHaveBeenCalledExactlyOnceWith(
-      new SessionDeletedEvent(
-        command.session.id,
-        command.session.exerciseLogs.map((log) => log.id),
-      ),
-    );
+    expect(sessionRepository.deleteById).toHaveBeenCalledExactlyOnceWith(command.session.id);
     expect(sessionStateHolder.set).toHaveBeenCalledExactlyOnceWith(null);
   });
 });

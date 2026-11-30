@@ -3,6 +3,7 @@ import { SessionCalendarService } from './session-calendar.service';
 import { TestBed } from '@angular/core/testing';
 import { SessionStore } from '@store/session/session.store';
 import { signal, WritableSignal } from '@angular/core';
+import { Session } from '@domain/model/session/session.model';
 
 async function flushPromises() {
   TestBed.tick();
@@ -12,8 +13,8 @@ async function flushPromises() {
 describe('SessionCalendarService', () => {
   let service: SessionCalendarService;
   let sessionStore: {
-    getCountsByMonthAndYear: Mock;
-    countsByMonthAndYear: WritableSignal<Record<string, Record<number, number>>>;
+    getSessionsByMonthAndYear: Mock;
+    sessionsByMonthAndYear: WritableSignal<Record<string, Record<number, Session[]>>>;
   };
 
   beforeEach(() => {
@@ -21,7 +22,7 @@ describe('SessionCalendarService', () => {
 
     sessionStore = {
       getSessionsByMonthAndYear: vi.fn().mockResolvedValue({}),
-      countsByMonthAndYear: signal({}),
+      sessionsByMonthAndYear: signal({}),
     };
 
     TestBed.configureTestingModule({
@@ -39,11 +40,11 @@ describe('SessionCalendarService', () => {
   test('loads session counts for the initial month', async () => {
     await flushPromises();
 
-    expect(sessionStore.getCountsByMonthAndYear).toHaveBeenCalledWith(5, 2026);
+    expect(sessionStore.getSessionsByMonthAndYear).toHaveBeenCalledWith(5, 2026);
   });
 
   test('updates local counts when global counts change and regenerates calendar', async () => {
-    sessionStore.getCountsByMonthAndYear.mockResolvedValue({ 1: 1 });
+    sessionStore.getSessionsByMonthAndYear.mockResolvedValue({ 1: [Session.createEmpty()] });
     await flushPromises();
 
     const cells = service.$calendarCells();
@@ -53,7 +54,7 @@ describe('SessionCalendarService', () => {
       date: '2026-05-01',
     });
 
-    sessionStore.countsByMonthAndYear.set({ '2026-5': { 1: 0 } });
+    sessionStore.sessionsByMonthAndYear.set({ '2026-5': { 1: [] } });
     await flushPromises();
 
     const updatedCells = service.$calendarCells();
@@ -89,8 +90,11 @@ describe('SessionCalendarService', () => {
   });
 
   test('marks cells that have sessions', async () => {
-    sessionStore.getCountsByMonthAndYear.mockReset();
-    sessionStore.getCountsByMonthAndYear.mockResolvedValue({ 3: 2, 14: 1 });
+    sessionStore.getSessionsByMonthAndYear.mockReset();
+    sessionStore.getSessionsByMonthAndYear.mockResolvedValue({
+      3: [Session.createEmpty(), Session.createEmpty()],
+      14: [Session.createEmpty()],
+    });
 
     await flushPromises();
 
@@ -117,25 +121,25 @@ describe('SessionCalendarService', () => {
 
   test('moves to the next month', async () => {
     await flushPromises();
-    sessionStore.getCountsByMonthAndYear.mockClear();
+    sessionStore.getSessionsByMonthAndYear.mockClear();
 
     service.showNextMonth();
 
     await flushPromises();
 
     expect(service.$firstDayOfMonth().toString()).toBe('2026-06-01');
-    expect(sessionStore.getCountsByMonthAndYear).toHaveBeenCalledWith(6, 2026);
+    expect(sessionStore.getSessionsByMonthAndYear).toHaveBeenCalledWith(6, 2026);
   });
 
   test('moves to the previous month', async () => {
     await flushPromises();
-    sessionStore.getCountsByMonthAndYear.mockClear();
+    sessionStore.getSessionsByMonthAndYear.mockClear();
 
     service.showPreviousMonth();
 
     await flushPromises();
 
     expect(service.$firstDayOfMonth().toString()).toBe('2026-04-01');
-    expect(sessionStore.getCountsByMonthAndYear).toHaveBeenCalledWith(4, 2026);
+    expect(sessionStore.getSessionsByMonthAndYear).toHaveBeenCalledWith(4, 2026);
   });
 });

@@ -12,6 +12,8 @@ describe('Confirm', () => {
     }).compileComponents();
 
     fixture = TestBed.createComponent(Confirm);
+    fixture.componentRef.setInput('message', 'Test message');
+    fixture.componentRef.setInput('title', 'Test title');
     component = fixture.componentInstance;
     await fixture.whenStable();
   });

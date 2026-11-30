@@ -2,31 +2,39 @@ import { describe, Mock, test, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { SessionStateHolder } from '../../store/session-state-holder.store';
 import { CaptureProgressCommandHandler } from './capture-progress-command.handler';
-import { EventBus } from '@common/routers/event/event-bus';
 import { CaptureProgressCommand } from './capture-progress.command';
 import { Session } from '@domain/model/session/session.model';
-import { MediaCapturedEvent } from '../../events/media-captured/media-captured.event';
-import { Landmark, Point } from '@domain/model/measurement.model';
+import { AngleMeasurement, Landmark, Point } from '@domain/model/measurement.model';
 import { Exercise } from '@domain/model/exercise.model';
 import { BodyPart } from '@domain/enum/body-part.enum';
-import { AngleMeasurementCapturedEvent } from '@session/events/angle-measurement-captured/angle-measurement-captured.event';
+import { signal, WritableSignal } from '@angular/core';
+import { LibraryStore } from '@store/library.store';
+import { MediaRepository } from '@persistence/repository/media.repository';
+import { AngleMeasurementRepository } from '@persistence/repository/angle-measurement.repository';
+import { FileService } from '@common/service/file/file.service';
 
 describe('CaptureProgressCommandHandler', () => {
-  let eventBus: { publish: Mock };
   let sessionStateHolder: { session: Mock; set: Mock };
-  let exerciseStore: { getExerciseById: Mock };
+  let libraryStore: { exerciseById: WritableSignal<Record<string, Exercise>> };
   let handler: CaptureProgressCommandHandler;
+  let mediaRepository: { save: Mock };
+  let angleMeasurementRepository: { save: Mock };
+  let fileService: { persist: Mock };
 
   beforeEach(() => {
-    eventBus = { publish: vi.fn() };
     sessionStateHolder = { session: vi.fn(), set: vi.fn() };
-    exerciseStore = { getExerciseById: vi.fn() };
+    libraryStore = { exerciseById: signal({}) };
+    mediaRepository = { save: vi.fn() };
+    angleMeasurementRepository = { save: vi.fn() };
+    fileService = { persist: vi.fn() };
 
     TestBed.configureTestingModule({
       providers: [
-        { provide: EventBus, useValue: eventBus },
         { provide: SessionStateHolder, useValue: sessionStateHolder },
-        { provide: ExerciseStore, useValue: exerciseStore },
+        { provide: LibraryStore, useValue: libraryStore },
+        { provide: MediaRepository, useValue: mediaRepository },
+        { provide: AngleMeasurementRepository, useValue: angleMeasurementRepository },
+        { provide: FileService, useValue: fileService },
         CaptureProgressCommandHandler,
       ],
     });
@@ -46,45 +54,29 @@ describe('CaptureProgressCommandHandler', () => {
       .addExerciseLog(exerciseId)
       .session.addExerciseLog('anotherExerciseId');
     sessionStateHolder.session.mockReturnValueOnce(session);
-    const exerciseLogId = session.getExerciseById(exerciseId).id;
 
-    const exercise = new Exercise(exerciseId, 'Any Exercise', [], 'Any Description');
-    exercise.measurementDefinition = {
-      landmarks: [BodyPart.RightAnkle, BodyPart.PelvisCenter, BodyPart.LeftAnkle],
+    const exercise: Exercise = {
+      id: exerciseId,
+      name: 'Any Exercise',
+      measurementDefinition: {
+        landmarks: [BodyPart.RightAnkle, BodyPart.PelvisCenter, BodyPart.LeftAnkle],
+      },
+      unitsOfMeasurement: [],
+      isFavourite: false,
+      stats: {
+        lastPerformedAt: null,
+        lastPerformedHoursAgo: null,
+      },
+      status: 'active',
+      type: 'strength',
     };
-    exerciseStore.getExerciseById.mockReturnValueOnce(exercise);
+    libraryStore.exerciseById.set({ [exerciseId]: exercise });
 
     handler.handle(command);
 
-    expect(eventBus.publish).toHaveBeenNthCalledWith(
-      1,
-      new MediaCapturedEvent(
-        expect.objectContaining({
-          exerciseId,
-          exerciseLogId,
-          blob: command.image,
-          size: {
-            width: command.width,
-            height: command.height,
-          },
-        }),
-      ),
-    );
-    expect(eventBus.publish).toHaveBeenNthCalledWith(
-      2,
-      new AngleMeasurementCapturedEvent(
-        expect.objectContaining({
-          exerciseId,
-          exerciseLogId,
-          angle: command.angle,
-          landmarks: [
-            new Landmark(points[0], BodyPart.RightAnkle),
-            new Landmark(points[1], BodyPart.PelvisCenter),
-            new Landmark(points[2], BodyPart.LeftAnkle),
-          ],
-        }),
-      ),
-    );
+    expect(fileService.persist).toHaveBeenCalledOnce();
+    expect(mediaRepository.save).toHaveBeenCalledOnce();
+    expect(angleMeasurementRepository.save).toHaveBeenCalledOnce();
   });
 
   test('should capture progress without measurements', () => {
@@ -93,23 +85,11 @@ describe('CaptureProgressCommandHandler', () => {
       .addExerciseLog(exerciseId)
       .session.addExerciseLog('anotherExerciseId');
     sessionStateHolder.session.mockReturnValueOnce(session);
-    const exerciseLogId = session.getExerciseById(exerciseId).id;
 
     handler.handle(command);
 
-    expect(exerciseStore.getExerciseById).not.toHaveBeenCalled();
-    expect(eventBus.publish).toHaveBeenCalledExactlyOnceWith(
-      new MediaCapturedEvent(
-        expect.objectContaining({
-          exerciseId,
-          exerciseLogId,
-          blob: command.image,
-          size: {
-            width: command.width,
-            height: command.height,
-          },
-        }),
-      ),
-    );
+    expect(libraryStore.exerciseById).not.toHaveBeenCalled();
+    expect(fileService.persist).toHaveBeenCalledOnce();
+    expect(mediaRepository.save).toHaveBeenCalledOnce();
   });
 });

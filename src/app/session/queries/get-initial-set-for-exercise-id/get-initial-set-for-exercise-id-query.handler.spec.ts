@@ -7,23 +7,26 @@ import { GetInitialSetForExerciseIdQuery } from '@session/queries/get-initial-se
 import { ExerciseLog } from '@domain/model/exercise-log/exercise-log.model';
 import { weightSet } from '@test/fixtures/exercise-set.fixtures';
 import { DEFAULT_SET_DATA } from '@session/queries/get-initial-set-for-exercise-id/default-set-data.const';
+import { LibraryStore } from '@store/library.store';
+import { signal, WritableSignal } from '@angular/core';
+import { Exercise } from '@domain/model/exercise.model';
 
 describe('GetInitialSetForExerciseIdQueryHandler', () => {
-  let setRepositoryMock: { getAllBySessionIdAndExerciseId: Mock };
+  let setRepositoryMock: { getAllByExerciseLogId: Mock };
   let exerciseLogRepositoryMock: { findLatestExerciseLogsByExerciseId: Mock };
-  let exerciseStoreMock: { getExerciseById: Mock };
+  let libraryStoreMock: { exerciseById: WritableSignal<Record<string, Exercise>> };
   let handler: GetInitialSetForExerciseIdQueryHandler;
 
   beforeEach(() => {
-    setRepositoryMock = { getAllBySessionIdAndExerciseId: vi.fn() };
+    setRepositoryMock = { getAllByExerciseLogId: vi.fn() };
     exerciseLogRepositoryMock = { findLatestExerciseLogsByExerciseId: vi.fn() };
-    exerciseStoreMock = { getExerciseById: vi.fn() };
+    libraryStoreMock = { exerciseById: signal({}) };
 
     TestBed.configureTestingModule({
       providers: [
         { provide: SetRepository, useValue: setRepositoryMock },
         { provide: ExerciseLogRepository, useValue: exerciseLogRepositoryMock },
-        { provide: ExerciseStore, useValue: exerciseStoreMock },
+        { provide: LibraryStore, useValue: libraryStoreMock },
         GetInitialSetForExerciseIdQueryHandler,
       ],
     });
@@ -34,22 +37,23 @@ describe('GetInitialSetForExerciseIdQueryHandler', () => {
   const exerciseId = 'chin-ups';
 
   test.each([
-    { supportedSetTypes: ['bodyweight', 'weight', 'iso'], expectedType: 'bodyweight' },
-    { supportedSetTypes: ['weight', 'bodyweight', 'iso'], expectedType: 'weight' },
-    { supportedSetTypes: ['iso', 'bodyweight', 'weight'], expectedType: 'iso' },
+    { unitsOfMeasurement: ['bodyweight', 'weight', 'iso'], expectedType: 'bodyweight' },
+    { unitsOfMeasurement: ['weight', 'bodyweight', 'iso'], expectedType: 'weight' },
+    { unitsOfMeasurement: ['iso', 'bodyweight', 'weight'], expectedType: 'iso' },
   ])(
     'should return a default initial set when there are no exercise logs yet (using the preferred exercise set type)',
-    async ({ expectedType, supportedSetTypes }) => {
+    async ({ expectedType, unitsOfMeasurement }) => {
       exerciseLogRepositoryMock.findLatestExerciseLogsByExerciseId.mockResolvedValue([]);
-      exerciseStoreMock.getExerciseById.mockReturnValue({ supportedSetTypes });
+      libraryStoreMock.exerciseById.set({
+        [exerciseId]: { unitsOfMeasurement } as unknown as Exercise,
+      });
 
       const result = await handler.query(new GetInitialSetForExerciseIdQuery(exerciseId));
 
-      expect(exerciseStoreMock.getExerciseById).toHaveBeenCalledExactlyOnceWith(exerciseId);
       expect(
         exerciseLogRepositoryMock.findLatestExerciseLogsByExerciseId,
       ).toHaveBeenCalledExactlyOnceWith(exerciseId, 5);
-      expect(setRepositoryMock.getAllBySessionIdAndExerciseId).not.toHaveBeenCalled();
+      expect(setRepositoryMock.getAllByExerciseLogId).not.toHaveBeenCalled();
       expect(result).toEqual({ ...DEFAULT_SET_DATA, type: expectedType });
     },
   );
@@ -59,39 +63,26 @@ describe('GetInitialSetForExerciseIdQueryHandler', () => {
   it('should return a default initial set when empty exercise logs exist', async () => {
     const logs = [log('sessionA'), log('sessionB'), log('sessionC')];
     exerciseLogRepositoryMock.findLatestExerciseLogsByExerciseId.mockResolvedValue(logs);
-    setRepositoryMock.getAllBySessionIdAndExerciseId.mockResolvedValue([]);
-    exerciseStoreMock.getExerciseById.mockReturnValue({
-      supportedSetTypes: ['bodyweight', 'weight'],
+    setRepositoryMock.getAllByExerciseLogId.mockResolvedValue([]);
+    libraryStoreMock.exerciseById.set({
+      [exerciseId]: { unitsOfMeasurement: ['bodyweight', 'weight'] } as unknown as Exercise,
     });
 
     const result = await handler.query(new GetInitialSetForExerciseIdQuery(exerciseId));
 
-    expect(exerciseStoreMock.getExerciseById).toHaveBeenCalledExactlyOnceWith(exerciseId);
     expect(
       exerciseLogRepositoryMock.findLatestExerciseLogsByExerciseId,
     ).toHaveBeenCalledExactlyOnceWith(exerciseId, 5);
-    expect(setRepositoryMock.getAllBySessionIdAndExerciseId).toHaveBeenNthCalledWith(
-      1,
-      logs[0].sessionId,
-      exerciseId,
-    );
-    expect(setRepositoryMock.getAllBySessionIdAndExerciseId).toHaveBeenNthCalledWith(
-      2,
-      logs[1].sessionId,
-      exerciseId,
-    );
-    expect(setRepositoryMock.getAllBySessionIdAndExerciseId).toHaveBeenNthCalledWith(
-      3,
-      logs[2].sessionId,
-      exerciseId,
-    );
+    expect(setRepositoryMock.getAllByExerciseLogId).toHaveBeenNthCalledWith(1, logs[0].id);
+    expect(setRepositoryMock.getAllByExerciseLogId).toHaveBeenNthCalledWith(2, logs[1].id);
+    expect(setRepositoryMock.getAllByExerciseLogId).toHaveBeenNthCalledWith(3, logs[2].id);
     expect(result).toEqual(DEFAULT_SET_DATA);
   });
 
   it('should return the last performed set when one exists', async () => {
     const logs = [log('sessionA')];
     exerciseLogRepositoryMock.findLatestExerciseLogsByExerciseId.mockResolvedValue(logs);
-    setRepositoryMock.getAllBySessionIdAndExerciseId.mockResolvedValue([
+    setRepositoryMock.getAllByExerciseLogId.mockResolvedValue([
       weightSet(0, 10, 10),
       weightSet(1, 10, 20),
       weightSet(2, 10, 30),
@@ -99,14 +90,10 @@ describe('GetInitialSetForExerciseIdQueryHandler', () => {
 
     const result = await handler.query(new GetInitialSetForExerciseIdQuery(exerciseId));
 
-    expect(exerciseStoreMock.getExerciseById).not.toHaveBeenCalled();
     expect(
       exerciseLogRepositoryMock.findLatestExerciseLogsByExerciseId,
     ).toHaveBeenCalledExactlyOnceWith(exerciseId, 5);
-    expect(setRepositoryMock.getAllBySessionIdAndExerciseId).toHaveBeenCalledExactlyOnceWith(
-      logs[0].sessionId,
-      exerciseId,
-    );
+    expect(setRepositoryMock.getAllByExerciseLogId).toHaveBeenCalledExactlyOnceWith(logs[0].id);
     expect(result).toEqual({ reps: 10, weight: 30, duration: 0, type: 'weight' });
   });
 });

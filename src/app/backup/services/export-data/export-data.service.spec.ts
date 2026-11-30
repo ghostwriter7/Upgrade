@@ -1,58 +1,37 @@
 import { TestBed } from '@angular/core/testing';
-import { SessionRepository } from '@persistence/repository/session.repository';
-import { SetRepository } from '@persistence/repository/set.repository';
 import { Mock } from 'vitest';
 import { ExportDataService } from './export-data.service';
 import { Session } from '@domain/model/session/session.model';
 import { SessionMapper } from '@persistence/mapper/session/session.mapper';
-import { ExerciseLogRepository } from '@persistence/repository/exercise-log.repository';
 import { ExerciseLogMapper } from '@persistence/mapper/exercise-log/exercise-log.mapper';
 import { ExerciseLog } from '@domain/model/exercise-log/exercise-log.model';
-import { AngleMeasurementRepository } from '@persistence/repository/angle-measurement.repository';
 import { MediaRepository } from '@persistence/repository/media.repository';
-import { AngleMeasurement, Landmark, Point } from '@domain/model/measurement.model';
 import { ExerciseMedia } from '@domain/model/exercise-media.model';
-import { BodyPart } from '@domain/enum/body-part.enum';
 import { AngleMeasurementMapper } from '@persistence/mapper/angle-measurement/angle-measurement.mapper';
 import { ExerciseMediaMapper } from '@persistence/mapper/exercise-media.mapper';
-import { bwSet } from '@test/fixtures/exercise-set.fixtures';
+import { ZipService } from '@common/service/zip/zip.service';
+import { FileService } from '@common/service/file/file.service';
+import { Database } from '@infrastructure/database';
 
 describe('ExportDataService', async () => {
-  let sessionRepositoryMock: { getAllSessions: Mock };
-  let setRepositoryMock: { getAllSets: Mock };
-  let exerciseLogRepositoryMock: { getAllLogs: Mock };
-  let angleMeasurementRepositoryMock: { getAllMeasurements: Mock };
-  let mediaRepository: { getAllMedia: Mock };
+  let mediaRepository: { getAll: Mock };
+  let zipService: { zip: Mock };
+  let fileService: { getMany: Mock };
+  let databaseConnection: { export: Mock };
   let exportDataService: ExportDataService;
 
   beforeEach(async () => {
-    sessionRepositoryMock = {
-      getAllSessions: vi.fn(),
-    };
-
-    setRepositoryMock = {
-      getAllSets: vi.fn(),
-    };
-
-    exerciseLogRepositoryMock = {
-      getAllLogs: vi.fn(),
-    };
-
-    angleMeasurementRepositoryMock = {
-      getAllMeasurements: vi.fn(),
-    };
-
-    mediaRepository = {
-      getAllMedia: vi.fn(),
-    };
+    mediaRepository = { getAll: vi.fn() };
+    zipService = { zip: vi.fn() };
+    fileService = { getMany: vi.fn() };
+    databaseConnection = { export: vi.fn() };
 
     TestBed.configureTestingModule({
       providers: [
-        { provide: SessionRepository, useValue: sessionRepositoryMock },
-        { provide: SetRepository, useValue: setRepositoryMock },
-        { provide: ExerciseLogRepository, useValue: exerciseLogRepositoryMock },
-        { provide: AngleMeasurementRepository, useValue: angleMeasurementRepositoryMock },
         { provide: MediaRepository, useValue: mediaRepository },
+        { provide: ZipService, useValue: zipService },
+        { provide: FileService, useValue: fileService },
+        { provide: Database, useValue: databaseConnection },
         ExportDataService,
       ],
     });
@@ -63,46 +42,12 @@ describe('ExportDataService', async () => {
   const pullUpId = 'pull-ups';
   const sessions = [Session.createEmpty(), Session.createEmpty()];
 
-  const exerciseLogs = [
-    new ExerciseLog(sessions[0].id, chinUpId),
-    new ExerciseLog(sessions[1].id, pullUpId),
-  ];
+  const exerciseLog = new ExerciseLog(sessions[0].id, chinUpId);
 
-  const sets = [
-    bwSet(0, 5, { sessionId: sessions[0].id, exerciseId: chinUpId }),
-    bwSet(1, 5, { sessionId: sessions[0].id, exerciseId: chinUpId }),
-    bwSet(0, 3, { sessionId: sessions[1].id, exerciseId: pullUpId }),
-    bwSet(1, 3, { sessionId: sessions[1].id, exerciseId: pullUpId }),
-  ];
-
-  const blackPixelBlob = new Blob(
-    [
-      Uint8Array.from(
-        atob(
-          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+XqW8AAAAASUVORK5CYII=',
-        ),
-        (c) => c.charCodeAt(0),
-      ),
-    ],
-    { type: 'image/png' },
-  );
-
-  const media = [ExerciseMedia.newImage(chinUpId, exerciseLogs[0].id, blackPixelBlob, 3, 3)];
-
-  const measurements = [
-    AngleMeasurement.new(media[0].id, chinUpId, exerciseLogs[0].id, 120, [
-      new Landmark(new Point(0, 0), BodyPart.LeftAnkle),
-      new Landmark(new Point(5, 5), BodyPart.PelvisCenter),
-      new Landmark(new Point(10, 0), BodyPart.RightAnkle),
-    ]),
-  ];
+  const media = [ExerciseMedia.newImage(chinUpId, exerciseLog.id, 3, 3)];
 
   it('should export data to a file', async () => {
-    sessionRepositoryMock.getAllSessions.mockResolvedValue(sessions);
-    exerciseLogRepositoryMock.getAllLogs.mockResolvedValue(exerciseLogs);
-    setRepositoryMock.getAllSets.mockResolvedValue(sets);
-    mediaRepository.getAllMedia.mockResolvedValue(media);
-    angleMeasurementRepositoryMock.getAllMeasurements.mockResolvedValue(measurements);
+    mediaRepository.getAll.mockResolvedValue(media);
 
     const writeMock = vi.fn();
     const closeMock = vi.fn();
@@ -114,22 +59,16 @@ describe('ExportDataService', async () => {
         }),
     } as unknown as FileSystemFileHandle;
     vi.spyOn(window, 'showSaveFilePicker').mockResolvedValueOnce(handle);
+    const files = [new File([], `${chinUpId}-${exerciseLog.id}.jpeg`)];
+    fileService.getMany.mockResolvedValueOnce(files);
+    const db = new Uint8Array(new ArrayBuffer(16));
+    databaseConnection.export.mockResolvedValueOnce(db);
+    const zipFile = {};
+    zipService.zip.mockReturnValueOnce(zipFile);
 
     await exportDataService.exportData();
 
     expect(closeMock).toHaveBeenCalledTimes(1);
-    expect(writeMock).toHaveBeenCalledExactlyOnceWith(
-      JSON.stringify(
-        {
-          sessions: sessions.map(SessionMapper.INSTANCE.toDto),
-          sets,
-          exerciseLogs: exerciseLogs.map(ExerciseLogMapper.INSTANCE.toDto),
-          angleMeasurements: measurements.map(AngleMeasurementMapper.INSTANCE.toDto),
-          media: await Promise.all(media.map(ExerciseMediaMapper.INSTANCE.toJson)),
-        },
-        null,
-        2,
-      ),
-    );
+    expect(writeMock).toHaveBeenCalledExactlyOnceWith(zipFile);
   });
 });
