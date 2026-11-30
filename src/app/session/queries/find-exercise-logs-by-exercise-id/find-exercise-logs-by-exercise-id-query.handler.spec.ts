@@ -53,12 +53,11 @@ describe('FindExerciseLogsByExerciseIdQueryHandler', () => {
     expect(setRepositoryMock.getAllBeExerciseId).toHaveBeenCalledExactlyOnceWith(exerciseId);
   });
 
-  const logMatcher = (id: string, exerciseLogId: string, ...reps: number[]) =>
+  const logMatcher = (id: string, ...reps: number[]) =>
     expect.objectContaining({
       id,
-      exerciseLogId,
-      sets: expect.arrayContaining(
-        reps.map((reps, index) => expect.objectContaining({ type: 'bodyweight', index, reps })),
+      sets: reps.map((reps, index) =>
+        expect.objectContaining({ type: 'bodyweight', index, data: { reps } }),
       ),
     });
 
@@ -82,13 +81,11 @@ describe('FindExerciseLogsByExerciseIdQueryHandler', () => {
 
     const result = await handler.query(query);
 
-    expect(result).toEqual(
-      expect.arrayContaining([
-        logMatcher(logs[1].id, logB.id, 3, 4, 5),
-        logMatcher(logs[2].id, logC.id, 12),
-        logMatcher(logs[0].id, logA.id, 8, 10),
-      ]),
-    );
+    expect(result).toEqual([
+      logMatcher(logB.id, 3, 4, 5),
+      logMatcher(logC.id, 12),
+      logMatcher(logA.id, 8, 10),
+    ]);
     expect(exerciseLogRepositoryMock.getAllLogsByExerciseId).toHaveBeenCalledExactlyOnceWith(
       exerciseId,
     );

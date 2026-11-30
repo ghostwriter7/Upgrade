@@ -6,6 +6,7 @@ import { HarnessLoader } from '@angular/cdk/testing';
 import { MatActionListHarness } from '@angular/material/list/testing';
 import { createLibraryStoreMock, LibraryStoreMock } from '@test/mocks/library-store.mock';
 import { LibraryStore } from '@store/library.store';
+import { signal } from '@angular/core';
 
 describe('ExercisesList', () => {
   let component: ExercisesList;
@@ -19,7 +20,16 @@ describe('ExercisesList', () => {
 
     await TestBed.configureTestingModule({
       imports: [ExercisesList],
-      providers: [{ provide: LibraryStore, useValue: libraryStoreMock }],
+      providers: [
+        {
+          provide: LibraryStore,
+          useValue: {
+            ...libraryStoreMock,
+            activeExercises: libraryStoreMock.exercises,
+            archivedExercises: signal([]),
+          },
+        },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ExercisesList);

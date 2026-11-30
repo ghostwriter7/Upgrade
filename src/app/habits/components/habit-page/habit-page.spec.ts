@@ -9,10 +9,20 @@ import { Habit } from '@habits/model/habit.interface';
 describe('HabitPage', () => {
   let component: HabitPage;
   let fixture: ComponentFixture<HabitPage>;
-  let habitStore: { create: Mock; uiHabits: WritableSignal<Habit[]> };
+  let habitStore: {
+    create: Mock;
+    uiHabits: WritableSignal<Habit[]>;
+    weekSlipCount: ReturnType<typeof signal<number>>;
+    bestStreak: ReturnType<typeof signal<null>>;
+  };
 
   beforeEach(async () => {
-    habitStore = { create: vi.fn(), uiHabits: signal([]) };
+    habitStore = {
+      create: vi.fn(),
+      uiHabits: signal([]),
+      weekSlipCount: signal(0),
+      bestStreak: signal(null),
+    };
     await TestBed.configureTestingModule({
       providers: [{ provide: HabitStore, useValue: habitStore }],
       imports: [HabitPage],

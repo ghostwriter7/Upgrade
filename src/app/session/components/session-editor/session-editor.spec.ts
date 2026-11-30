@@ -15,6 +15,7 @@ import { SessionStateHolder } from '../../store/session-state-holder.store';
 import { CommandBus } from '@common/routers/command/command-bus';
 import { CreateSessionCommand } from '../../commands/create-session/create-session-command';
 import { TimerMock } from '@test/mocks/timer.mock';
+import { LibraryStore } from '@store/library.store';
 
 @Component({
   selector: 'app-session-actions',
@@ -44,6 +45,7 @@ describe('SessionEditor', () => {
         { provide: SessionStore, useValue: sessionStoreMock },
         { provide: SessionStateHolder, useValue: sessionStateHolderMock },
         { provide: CommandBus, useValue: commandBus },
+        { provide: LibraryStore, useValue: { activeExercises: signal([]) } },
       ],
     })
       .overrideComponent(SessionEditor, {

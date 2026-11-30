@@ -6,9 +6,9 @@ import { SessionList } from '../session-list/session-list';
 import { SessionStore } from '@store/session/session.store';
 import { Mock } from 'vitest';
 import { Router } from '@angular/router';
-import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
-import { HarnessLoader } from '@angular/cdk/testing';
-import { getButtonByTestId } from '@test/harness.utils';
+import { EventService } from '@common/service/event/event.service';
+import { SwipedEvent } from '@common/events/swiped.event';
+import { Subject } from 'rxjs';
 
 @Component({
   selector: 'app-session-list',
@@ -23,17 +23,19 @@ describe('SessionPage', () => {
   let fixture: ComponentFixture<SessionPage>;
   let sessionStoreMock: { setActiveDate: Mock };
   let routerMock: { navigate: Mock };
-  let loader: HarnessLoader;
+  let swipes: Subject<SwipedEvent>;
   const date = '1994-07-07';
 
   beforeEach(async () => {
     sessionStoreMock = { setActiveDate: vi.fn() };
     routerMock = { navigate: vi.fn() };
+    swipes = new Subject<SwipedEvent>();
 
     TestBed.configureTestingModule({
       providers: [
         { provide: Router, useValue: routerMock },
         { provide: SessionStore, useValue: sessionStoreMock },
+        { provide: EventService, useValue: { listen: vi.fn().mockReturnValue(swipes) } },
       ],
       imports: [SessionPage],
     });
@@ -46,7 +48,6 @@ describe('SessionPage', () => {
     await TestBed.compileComponents();
 
     fixture = TestBed.createComponent(SessionPage);
-    loader = TestbedHarnessEnvironment.loader(fixture);
     fixture.componentRef.setInput('date', date);
     component = fixture.componentInstance;
     await fixture.whenStable();
@@ -67,18 +68,14 @@ describe('SessionPage', () => {
     expect(label.textContent?.trim()).toBe('Thursday, 7 July 1994');
   });
 
-  it('should navigate to the previous day', async () => {
-    const previousButton = await getButtonByTestId(loader, 'session-page-previous-day-btn');
-
-    await previousButton.click();
+  it('should navigate to the previous day on a left swipe', () => {
+    swipes.next(SwipedEvent.left());
 
     expect(routerMock.navigate).toHaveBeenCalledWith(['/session', '1994-07-06']);
   });
 
-  it('should navigate to the next day', async () => {
-    const nextButton = await getButtonByTestId(loader, 'session-page-next-day-btn');
-
-    await nextButton.click();
+  it('should navigate to the next day on a right swipe', () => {
+    swipes.next(SwipedEvent.right());
 
     expect(routerMock.navigate).toHaveBeenCalledWith(['/session', '1994-07-08']);
   });

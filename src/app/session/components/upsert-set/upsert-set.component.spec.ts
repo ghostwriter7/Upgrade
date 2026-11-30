@@ -1,7 +1,7 @@
 import { UpsertSet } from './upsert-set.component';
 import { OpenDialogFnResult, TestBedUtils } from '@test/test-bed.utils';
 import { UpsertSetDialogData } from './upsert-set-dialog-data.interface';
-import { Component, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 import { SetForm } from '../set-form/set-form';
 import { SetData } from '../set-form/set-data.interface';
 import { MatDialogHarness } from '@angular/material/dialog/testing';
@@ -9,12 +9,12 @@ import { getButton } from '@test/harness.utils';
 
 @Component({
   selector: 'app-set-form',
-  standalone: true,
   template: '',
 })
 class MockSetForm {
-  public readonly value = input<unknown>();
+  public readonly value = input.required<SetData>();
   public readonly exerciseId = input<string>();
+  public readonly isInvalid = computed(() => this.value().reps <= 0);
 }
 
 describe('UpsertSet', () => {
@@ -70,8 +70,7 @@ describe('UpsertSet', () => {
   });
 
   it('should disable save button when form is invalid', async () => {
-
-    const { dialog } = await openDialog({ set, exerciseId });
+    const { dialog } = await openDialog({ set: { ...set, reps: 0 }, exerciseId });
 
     const saveButton = await getButton(dialog, 'Update');
 

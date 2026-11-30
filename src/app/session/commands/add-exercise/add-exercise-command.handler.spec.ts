@@ -37,11 +37,12 @@ describe('AddExerciseCommandHandler', () => {
     handler.handle(command);
 
     const sessionMatcher = expect.objectContaining({
-      exercises: expect.arrayContaining([
+      exerciseLogs: [
         expect.objectContaining({ exerciseId: 'chin-ups' }),
         expect.objectContaining({ exerciseId: 'pull-ups' }),
         expect.objectContaining({ exerciseId: 'deadlifts' }),
-      ]),
+      ],
+      exerciseIds: ['chin-ups', 'pull-ups', 'deadlifts'],
     });
     expect(sessionStateHolder.set).toHaveBeenCalledWith(sessionMatcher);
     expect(exerciseLogRepository.saveLogs).toHaveBeenCalledWith([
@@ -49,5 +50,21 @@ describe('AddExerciseCommandHandler', () => {
       expect.objectContaining({ exerciseId: 'pull-ups' }),
       expect.objectContaining({ exerciseId: 'deadlifts' }),
     ]);
+  });
+
+  test('does nothing for an empty list', () => {
+    handler.handle(new AddExerciseCommand([]));
+
+    expect(sessionStateHolder.session).not.toHaveBeenCalled();
+    expect(sessionStateHolder.set).not.toHaveBeenCalled();
+    expect(exerciseLogRepository.saveLogs).not.toHaveBeenCalled();
+  });
+
+  test('rejects adding exercises when no session exists', () => {
+    sessionStateHolder.session.mockReturnValue(null);
+
+    expect(() => handler.handle(new AddExerciseCommand(['chin-ups']))).toThrow('Session not found');
+    expect(sessionStateHolder.set).not.toHaveBeenCalled();
+    expect(exerciseLogRepository.saveLogs).not.toHaveBeenCalled();
   });
 });

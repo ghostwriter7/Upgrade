@@ -15,6 +15,7 @@ import { ExerciseLog } from '@domain/model/exercise-log/exercise-log.model';
 import { ProgressGallery } from '@session/components/progress-gallery/progress-gallery';
 import { ExerciseLogSummary } from '@session/components/exercise-log-summary/exercise-log-summary';
 import { bwSet } from '@test/fixtures/exercise-set.fixtures';
+import { provideRouter } from '@angular/router';
 
 @Component({
   selector: 'app-exercise-card-actions',
@@ -63,14 +64,15 @@ describe('ExerciseCard', () => {
   let component: ExerciseCard;
   let fixture: ComponentFixture<ExerciseCard>;
   let eventServiceMock: { listen: Mock };
-  let eventSubject = new Subject<ElementClickedEvent>();
+  let eventSubject: Subject<ElementClickedEvent>;
 
   const exerciseLog = new ExerciseLog('sessionId', 'exerciseId').withSet(bwSet(0, 5));
 
   beforeEach(async () => {
+    eventSubject = new Subject<ElementClickedEvent>();
     eventServiceMock = { listen: vi.fn().mockReturnValue(eventSubject) };
     await TestBed.configureTestingModule({
-      providers: [{ provide: EventService, useValue: eventServiceMock }],
+      providers: [provideRouter([]), { provide: EventService, useValue: eventServiceMock }],
       imports: [ExerciseCard],
     })
       .overrideComponent(ExerciseCard, {
@@ -143,6 +145,7 @@ describe('ExerciseCard', () => {
     expect(eventServiceMock.listen).toHaveBeenCalledExactlyOnceWith(ElementClickedEvent));
 
   it('should hide actions when the ElementClickedEvent is emitted with a source outside of the exercise card', () => {
+    fixture.componentRef.setInput('isEditable', true);
     getHeader().click();
     fixture.detectChanges();
     expect(getActions()).toBeDefined();
@@ -156,6 +159,7 @@ describe('ExerciseCard', () => {
   });
 
   it('should not hide actions when the ElementClickedEvent is emitted with a source inside of the header', () => {
+    fixture.componentRef.setInput('isEditable', true);
     getHeader().click();
     fixture.detectChanges();
     expect(getActions()).toBeDefined();

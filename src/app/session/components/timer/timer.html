@@ -4,9 +4,7 @@
       <span
         data-testid="timer-display"
         class="display-value"
-        [class.large]="isCountDown()">
-        {{ displayValue() }}
-      </span>
+        [class.large]="isCountDown()">{{ displayValue() }}</span>
 
       @if (controlsVisible()) {
         <div data-testid="timer-actions" class="actions">

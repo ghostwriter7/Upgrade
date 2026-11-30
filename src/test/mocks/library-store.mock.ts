@@ -14,15 +14,21 @@ const exercise = (id: string, name: string): Exercise => ({
   type: 'strength',
 });
 
-export const createLibraryStoreMock = () => ({
-  exercises: signal([
+export const createLibraryStoreMock = () => {
+  const exercises = [
     exercise('back-squats', 'Back Squats'),
     exercise('chin-ups', 'Chin Ups'),
     exercise('l-sit', 'L-Sit'),
     exercise('pull-ups', 'Pull Ups'),
     exercise('side-split', 'Side Split'),
-  ]),
-});
+  ];
+  return {
+    exercises: signal(exercises),
+    exerciseById: signal(
+      exercises.reduce((acc, exercise) => ({ ...acc, [exercise.id]: exercise }), {}),
+    ),
+  };
+};
 
 export interface LibraryStoreMock {
   exercises: WritableSignal<Exercise[]>;

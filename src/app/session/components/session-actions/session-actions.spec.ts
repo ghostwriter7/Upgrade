@@ -8,7 +8,6 @@ import { Session } from '@domain/model/session/session.model';
 import { SessionStateHolder } from '../../store/session-state-holder.store';
 import { CommandBus } from '@common/routers/command/command-bus';
 import { CompleteSessionCommand } from '../../commands/complete-session/complete-session.command';
-import { DialogService } from '@common/service/dialog/dialog.service';
 
 describe('SessionActions', () => {
   let fixture: ComponentFixture<SessionActions>;
@@ -27,18 +26,14 @@ describe('SessionActions', () => {
     session: Signal<Pick<Session, 'isoDate'>>
   }
 
-  let dialogService: { open: Mock; }
 
   const createComponent = (): void => {
     fixture = TestBed.createComponent(SessionActions);
     fixture.detectChanges();
   };
 
-  const getButtons = (): HTMLButtonElement[] =>
-    Array.from(fixture.nativeElement.querySelectorAll('button'));
-
-  const getButtonByText = (text: string): HTMLButtonElement | undefined =>
-    getButtons().find((button) => button.textContent?.includes(text));
+  const getButton = (id: string): HTMLButtonElement | null =>
+    fixture.nativeElement.querySelector(`[data-testid="session-actions-${id}-btn"]`);
 
   beforeEach(async () => {
     sessionStateHolder = {
@@ -55,9 +50,6 @@ describe('SessionActions', () => {
       navigate: vi.fn(),
     };
 
-    dialogService = {
-      open: vi.fn(),
-    }
 
     await TestBed.configureTestingModule({
       imports: [SessionActions],
@@ -65,20 +57,19 @@ describe('SessionActions', () => {
         { provide: Router, useValue: router },
         { provide: SessionStateHolder, useValue: sessionStateHolder },
         { provide: CommandBus, useValue: commandBus },
-        { provide: DialogService, useValue: dialogService }
       ],
     }).compileComponents();
   });
 
-  it('should render Complete and Skill buttons when session is unfinished', () => {
+  it('should render complete and add exercise buttons when session is unfinished', () => {
     sessionStateHolder.isUnfinished.set(true);
     sessionStateHolder.isSessionInvalid.set(false);
 
     createComponent();
 
-    expect(getButtonByText('Complete')).toBeDefined();
-    expect(getButtonByText('Skill')).toBeDefined();
-    expect(getButtonByText('Cancel')).toBeUndefined();
+    expect(getButton('complete')).not.toBeNull();
+    expect(getButton('add-exercise')).not.toBeNull();
+    expect(getButton('cancel')).toBeNull();
   });
 
   it('should disable Complete button when session is invalid', () => {
@@ -87,7 +78,7 @@ describe('SessionActions', () => {
 
     createComponent();
 
-    expect(getButtonByText('Complete')?.disabled).toBe(true);
+    expect(getButton('complete')!.disabled).toBe(true);
   });
 
   it('should enable Complete button when session is valid', () => {
@@ -96,7 +87,7 @@ describe('SessionActions', () => {
 
     createComponent();
 
-    expect(getButtonByText('Complete')?.disabled).toBe(false);
+    expect(getButton('complete')!.disabled).toBe(false);
   });
 
   it('should complete the session and navigate to the session date when Complete is clicked', () => {
@@ -105,7 +96,7 @@ describe('SessionActions', () => {
 
     createComponent();
 
-    getButtonByText('Complete')?.click();
+    getButton('complete')!.click();
 
     expect(commandBus.dispatch).toHaveBeenCalledExactlyOnceWith(new CompleteSessionCommand());
     expect(router.navigate).toHaveBeenCalledWith(['/session', '2026-05-17']);
@@ -117,20 +108,20 @@ describe('SessionActions', () => {
 
     createComponent();
 
-    getButtonByText('Complete')?.click();
+    getButton('complete')!.click();
 
     expect(commandBus.dispatch).not.toHaveBeenCalled();
     expect(router.navigate).not.toHaveBeenCalled();
   });
 
-  it('should render Cancel and Skill buttons when session is already finished', () => {
+  it('should render cancel and add exercise buttons when session is already finished', () => {
     sessionStateHolder.isUnfinished.set(false);
 
     createComponent();
 
-    expect(getButtonByText('Cancel')).toBeDefined();
-    expect(getButtonByText('Skill')).toBeDefined();
-    expect(getButtonByText('Complete')).toBeUndefined();
+    expect(getButton('cancel')).not.toBeNull();
+    expect(getButton('add-exercise')).not.toBeNull();
+    expect(getButton('complete')).toBeNull();
   });
 
   it('should cancel edit when Cancel is clicked', () => {
@@ -138,31 +129,33 @@ describe('SessionActions', () => {
 
     createComponent();
 
-    getButtonByText('Cancel')?.click();
+    getButton('cancel')!.click();
 
     expect(router.navigate).toHaveBeenCalledExactlyOnceWith(['/session', sessionStateHolder.session().isoDate]);
   });
 
-  it('should show exercise dialog when Skill is clicked', () => {
+  it('should emit showExercises when add exercise is clicked', () => {
     sessionStateHolder.isUnfinished.set(false);
 
     createComponent();
 
-    getButtonByText('Skill')?.click();
+    const listener = vi.fn();
+    fixture.componentInstance.showExercises.subscribe(listener);
+    getButton('add-exercise')!.click();
 
-    expect(dialogService.open).toHaveBeenCalledOnce();
+    expect(listener).toHaveBeenCalledOnce();
   });
 
   it('should update from Complete to Cancel when session becomes finished', () => {
     createComponent();
 
-    expect(getButtonByText('Complete')).toBeDefined();
-    expect(getButtonByText('Cancel')).toBeUndefined();
+    expect(getButton('complete')).not.toBeNull();
+    expect(getButton('cancel')).toBeNull();
 
     sessionStateHolder.isUnfinished.set(false);
     fixture.detectChanges();
 
-    expect(getButtonByText('Complete')).toBeUndefined();
-    expect(getButtonByText('Cancel')).toBeDefined();
+    expect(getButton('complete')).toBeNull();
+    expect(getButton('cancel')).not.toBeNull();
   });
 });
