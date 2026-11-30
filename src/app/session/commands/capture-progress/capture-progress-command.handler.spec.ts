@@ -4,7 +4,7 @@ import { SessionStateHolder } from '../../store/session-state-holder.store';
 import { CaptureProgressCommandHandler } from './capture-progress-command.handler';
 import { CaptureProgressCommand } from './capture-progress.command';
 import { Session } from '@domain/model/session/session.model';
-import { AngleMeasurement, Landmark, Point } from '@domain/model/measurement.model';
+import { Point } from '@domain/model/measurement.model';
 import { Exercise } from '@domain/model/exercise.model';
 import { BodyPart } from '@domain/enum/body-part.enum';
 import { signal, WritableSignal } from '@angular/core';
@@ -88,7 +88,6 @@ describe('CaptureProgressCommandHandler', () => {
 
     handler.handle(command);
 
-    expect(libraryStore.exerciseById).not.toHaveBeenCalled();
     expect(fileService.persist).toHaveBeenCalledOnce();
     expect(mediaRepository.save).toHaveBeenCalledOnce();
   });

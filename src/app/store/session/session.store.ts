@@ -36,30 +36,34 @@ export const SessionStore = signalStore(
     }),
   })),
   withMethods((store, sessionRepository = inject(SessionRepository)) => {
-    const createCountId = (date: Temporal.Instant | Temporal.PlainDate): string => {
+    const createSessionBucketId = (date: Temporal.Instant | Temporal.PlainDate): string => {
       const zonedDate = DateHelper.toLocal(date);
       return `${zonedDate.year}-${zonedDate.month}`;
     };
 
     const computeSessionCache = (
       session: Session,
-      operation: 'add' | 'remove',
+      operation: 'add' | 'remove' | 'update',
     ): Record<string, Record<number, Session[]>> => {
-      const countId = createCountId(session.startedAt);
-      const counts = { ...store.sessionsByMonthAndYear() };
-      const targetCounts = { ...counts[countId] };
+      const sessionBucketId = createSessionBucketId(session.startedAt);
+      const sessionsByMonthAndYear = { ...store.sessionsByMonthAndYear() };
+      const refreshedSessionsByMonthAndYear = { ...sessionsByMonthAndYear[sessionBucketId] };
       const dateIndex = session.dayOfMonth;
 
       if (operation === 'add') {
-        targetCounts[dateIndex] = [...(targetCounts[dateIndex] || []), session];
+        refreshedSessionsByMonthAndYear[dateIndex] = [...(refreshedSessionsByMonthAndYear[dateIndex] || []), session];
+      } else if (operation === 'update') {
+        refreshedSessionsByMonthAndYear[dateIndex] = refreshedSessionsByMonthAndYear[dateIndex].map((s) =>
+          s.id === session.id ? session : s,
+        );
       } else {
-        targetCounts[dateIndex] = (targetCounts[dateIndex] || []).filter(
+        refreshedSessionsByMonthAndYear[dateIndex] = (refreshedSessionsByMonthAndYear[dateIndex] || []).filter(
           (s) => s.id !== session.id,
         );
       }
 
-      counts[countId] = targetCounts;
-      return counts;
+      sessionsByMonthAndYear[sessionBucketId] = refreshedSessionsByMonthAndYear;
+      return sessionsByMonthAndYear;
     };
 
     return {
@@ -69,7 +73,7 @@ export const SessionStore = signalStore(
         month: number,
         year: number,
       ): Promise<Record<number, Session[]>> => {
-        const storeId = createCountId(new Temporal.PlainDate(year, month, 1));
+        const storeId = createSessionBucketId(new Temporal.PlainDate(year, month, 1));
         const cachedEntry = store.sessionsByMonthAndYear()[storeId];
         if (cachedEntry) return cachedEntry;
 
@@ -99,7 +103,10 @@ export const SessionStore = signalStore(
           }));
         } else {
           sessionsByDate[dateId] = thisDateSessions.with(existingIndex, session);
-          patchState(store, { sessionsByDate });
+          patchState(store, {
+            sessionsByDate,
+            sessionsByMonthAndYear: computeSessionCache(session, 'update'),
+          });
         }
       },
 

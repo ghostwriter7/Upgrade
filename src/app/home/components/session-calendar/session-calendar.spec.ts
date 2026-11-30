@@ -5,7 +5,9 @@ import { SessionCalendarService } from './session-calendar.service';
 import { signal, WritableSignal } from '@angular/core';
 import { CalendarCell } from './session-calendar.model';
 import { Mock } from 'vitest';
-import { By } from '@angular/platform-browser';
+import { EventService } from '@common/service/event/event.service';
+import { Observable, Subject } from 'rxjs';
+import { SwipedEvent } from '@common/events/swiped.event';
 
 describe('SessionCalendar', () => {
   let component: SessionCalendar;
@@ -16,19 +18,27 @@ describe('SessionCalendar', () => {
     showNextMonth: Mock;
     showPreviousMonth: Mock;
   };
+  let eventService: { listen: () => Observable<SwipedEvent> };
+  let events: Subject<SwipedEvent>;
 
   const date = Temporal.PlainDate.from('1994-07-07');
 
   beforeEach(async () => {
+    events = new Subject<SwipedEvent>();
+    eventService = {
+      listen: () => events.asObservable(),
+    };
+
     sessionCalendarService = {
       $firstDayOfMonth: signal(date),
       $calendarCells: signal([]),
       showNextMonth: vi.fn(),
       showPreviousMonth: vi.fn(),
-    }
+    };
 
     await TestBed.configureTestingModule({
       providers: [
+        { provide: EventService, useValue: eventService },
         { provide: SessionCalendarService, useValue: sessionCalendarService },
       ],
       imports: [SessionCalendar],
@@ -43,23 +53,12 @@ describe('SessionCalendar', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should delegate to the SessionCalendarService upon clicking on the Show Next Month button', () => {
-    const showNextMonthButton = fixture.debugElement.query(By.css('button[data-testid="session-calendar-show-next-month"]'));
+  test.each([
+    { event: SwipedEvent.left(), getCallback: () => sessionCalendarService.showPreviousMonth },
+    { event: SwipedEvent.right(), getCallback: () => sessionCalendarService.showNextMonth },
+  ])('should delegate to the SessionCalendarService when the SwipedEvent occurs', ({ event, getCallback }) => {
+    events.next(event);
 
-    showNextMonthButton.triggerEventHandler('click', null);
-
-    expect(sessionCalendarService.showNextMonth).toHaveBeenCalled();
+    expect(getCallback()).toHaveBeenCalled();
   });
-
-  it('should delegate to the SessionCalendarService upon clicking on the Show Prev Month button', () => {
-    const showNextMonthButton = fixture.debugElement.query(
-      By.css('button[data-testid="session-calendar-show-prev-month"]'),
-    );
-
-    showNextMonthButton.triggerEventHandler('click', null);
-
-    expect(sessionCalendarService.showPreviousMonth).toHaveBeenCalled();
-  });
-
-
 });
