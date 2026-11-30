@@ -1,11 +1,6 @@
 import { Component, computed, inject, output } from '@angular/core';
 import { LibraryStore } from '@store/library.store';
-import {
-  MatActionList,
-  MatDivider,
-  MatListItem,
-  MatListSubheaderCssMatStyler,
-} from '@angular/material/list';
+import { MatActionList, MatListItem } from '@angular/material/list';
 import { MatIcon } from '@angular/material/icon';
 import { MatCard, MatCardContent, MatCardHeader, MatCardTitle } from '@angular/material/card';
 
@@ -44,19 +39,19 @@ export class ExercisesList {
       isVisible: this.hasFavouriteExercises(),
       label: 'Favourite',
       icon: 'star',
-      entries: this.favouriteExercises()
+      entries: this.favouriteExercises(),
     },
     {
       isVisible: this.hasRegularExercises(),
       label: 'Regular',
       icon: 'apps',
-      entries: this.regularExercises()
+      entries: this.regularExercises(),
     },
     {
       isVisible: this.hasArchivedExercises(),
       label: 'Archived',
       icon: 'archive',
-      entries: this.archivedExercises()
-    }
-  ])
+      entries: this.archivedExercises(),
+    },
+  ]);
 }

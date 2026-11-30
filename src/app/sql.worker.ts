@@ -84,7 +84,7 @@ const initializeSqlLite = async () => {
   try {
     console.log('Loading and initializing SQLite3 module...');
     sqlite3 = await sqlite3InitModule();
-    start(sqlite3);
+    await start(sqlite3);
     console.log('SQLite3 module loaded and initialized.');
   } catch (err) {
     console.error('Initialization error:', err);

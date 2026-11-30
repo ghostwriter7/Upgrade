@@ -4,11 +4,8 @@ import { DialogTestHostComponent } from './hosts/dialog-test-host';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { HarnessLoader } from '@angular/cdk/testing';
 import { MatDialogHarness } from '@angular/material/dialog/testing';
-import { BottomSheetTestHost } from './hosts/bottom-sheet-test-host';
-import { MatBottomSheetHarness } from '@angular/material/bottom-sheet/testing';
 
 export type OpenDialogFnResult = Promise<{ dialog: MatDialogHarness; result: Promise<unknown> }>;
-export type OpenDialogFn = () => OpenDialogFnResult;
 
 export class TestBedUtils {
   public static async configureForDialog(config: {

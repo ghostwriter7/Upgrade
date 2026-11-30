@@ -1,7 +1,7 @@
 import { UpsertSet } from './upsert-set.component';
 import { OpenDialogFnResult, TestBedUtils } from '@test/test-bed.utils';
 import { UpsertSetDialogData } from './upsert-set-dialog-data.interface';
-import { Component, input, signal } from '@angular/core';
+import { Component, input } from '@angular/core';
 import { SetForm } from '../set-form/set-form';
 import { SetData } from '../set-form/set-data.interface';
 import { MatDialogHarness } from '@angular/material/dialog/testing';

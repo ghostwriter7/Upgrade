@@ -65,8 +65,6 @@ export class PoseMeasureEditor {
       new Line(midPoint, endPoint),
     ];
   });
-  protected readonly href = computed(() => URL.createObjectURL(this.data().image));
-  protected readonly viewBox = computed(() => `0 0 ${this.data().width} ${this.data().height}`);
 
   protected readonly angle = computed(() => {
     const points = this.points();
