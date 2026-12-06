@@ -114,42 +114,6 @@ describe('ExerciseCardActions', () => {
     );
   });
 
-  it('should show set form and handle its response', async () => {
-    const button = await getButtonByTestId(
-      loader,
-      `exercise-card-actions-show-set-form-btn-${exerciseLog.exerciseId}`,
-    );
-    const setData: SetData = {
-      reps: 1,
-      weight: 0,
-      duration: 0,
-      type: 'bodyweight',
-    };
-    queryBus.execute.mockResolvedValue(setData);
-
-    await button.click();
-
-    callCallback(setData);
-    expect(queryBus.execute).toHaveBeenCalledExactlyOnceWith(
-      new GetInitialSetForExerciseIdQuery(exerciseLog.exerciseId),
-    );
-    expect(commandBusMock.dispatch).toHaveBeenCalledExactlyOnceWith(
-      new CreateSetCommand(setData, exerciseLog.exerciseId),
-    );
-    expect(dialogServiceMock.open).toHaveBeenCalledExactlyOnceWith(
-      UpsertSet,
-      expect.any(Function),
-      {
-        data: {
-          set: { type: 'bodyweight', reps: 1, weight: 0, duration: 0 },
-          label: 'Add Set',
-          button: 'Save',
-          exerciseId: exerciseLog.exerciseId
-        },
-      },
-    );
-  });
-
   it('should trigger video capturing', async () => {
     const button = await getButtonByTestId(
       loader,

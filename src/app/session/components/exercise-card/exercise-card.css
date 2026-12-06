@@ -1,6 +1,19 @@
+:host {
+  --mat-button-outlined-container-height: 30px;
+  --mat-button-outlined-label-text-size: var(--mat-sys-label-medium-size);
+  --mat-button-outlined-container-shape: var(--mat-sys-corner-medium);
+  --mat-button-outlined-horizontal-padding: 12px;
+
+  --mat-card-title-text-size: var(--mat-sys-title-medium-size);
+}
+
+.actions {
+  justify-content: flex-end;
+}
+
 .exercise-header {
   align-items: center;
-  flex-direction: column;
+  justify-content: space-between;
 }
 
 .notes {

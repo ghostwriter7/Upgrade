@@ -1,6 +1,6 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { MatIcon } from '@angular/material/icon';
-import { MatMiniFabButton } from '@angular/material/button';
+import { MatIconButton } from '@angular/material/button';
 import { CaptureProgressCommand } from '@session/commands/capture-progress/capture-progress.command';
 import { CommandBus } from '@common/routers/command/command-bus';
 import { DialogService } from '@common/service/dialog/dialog.service';
@@ -20,7 +20,7 @@ import { GetInitialSetForExerciseIdQuery } from '@session/queries/get-initial-se
 
 @Component({
   selector: 'app-exercise-card-actions',
-  imports: [MatIcon, MatMiniFabButton],
+  imports: [MatIcon, MatIconButton],
   templateUrl: './exercise-card-actions.html',
   styleUrl: './exercise-card-actions.css',
 })
@@ -53,7 +53,7 @@ export class ExerciseCardActions {
           set,
           label: 'Add Set',
           button: 'Save',
-          exerciseId
+          exerciseId,
         } as UpsertSetDialogData,
       },
     );
@@ -81,7 +81,7 @@ export class ExerciseCardActions {
     );
   }
 
-  protected async activateVideoCapture(event: Event, exerciseId: string): Promise<void> {
+  protected activateVideoCapture(event: Event, exerciseId: string): void {
     event.stopPropagation();
     this.dialogService.open(
       MeasureProgress,

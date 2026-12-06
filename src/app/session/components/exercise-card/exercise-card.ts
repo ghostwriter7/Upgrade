@@ -1,25 +1,29 @@
-import {
-  Component,
-  computed,
-  DestroyRef,
-  ElementRef,
-  inject,
-  input,
-  signal,
-  viewChild,
-} from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { ExerciseNamePipe } from '@ui/pipes/exercise-name-pipe';
-import { MatCard, MatCardContent, MatCardHeader, MatCardTitle } from '@angular/material/card';
+import {
+  MatCard,
+  MatCardActions,
+  MatCardContent,
+  MatCardHeader,
+  MatCardTitle,
+} from '@angular/material/card';
 import { MatList, MatListItem } from '@angular/material/list';
 import { SetView } from '../set-view/set-view';
-import { EventService } from '@common/service/event/event.service';
-import { ElementClickedEvent } from '@common/events/element-clicked.event';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ExerciseCardActions } from '../exercise-card-actions/exercise-card-actions';
 import { ExerciseLog } from '@domain/model/exercise-log/exercise-log.model';
 import { ProgressGallery } from '@session/components/progress-gallery/progress-gallery';
 import { ExerciseLogSummary } from '@session/components/exercise-log-summary/exercise-log-summary';
 import { RouterLink } from '@angular/router';
+import { MatButton } from '@angular/material/button';
+import { MatIcon } from '@angular/material/icon';
+import { GetInitialSetForExerciseIdQuery } from '@session/queries/get-initial-set-for-exercise-id/get-initial-set-for-exercise-id.query';
+import { UpsertSet } from '@session/components/upsert-set/upsert-set.component';
+import { SetData } from '@session/components/set-form/set-data.interface';
+import { CreateSetCommand } from '@session/commands/create-set/create-set.command';
+import { UpsertSetDialogData } from '@session/components/upsert-set/upsert-set-dialog-data.interface';
+import { QueryBus } from '@common/routers/query/query-bus';
+import { CommandBus } from '@common/routers/command/command-bus';
+import { DialogService } from '@common/service/dialog/dialog.service';
 
 @Component({
   selector: 'app-exercise-card',
@@ -36,6 +40,9 @@ import { RouterLink } from '@angular/router';
     ProgressGallery,
     ExerciseLogSummary,
     RouterLink,
+    MatIcon,
+    MatCardActions,
+    MatButton,
   ],
   templateUrl: './exercise-card.html',
   styleUrl: './exercise-card.css',
@@ -45,36 +52,37 @@ export class ExerciseCard {
   public exerciseLog = input.required<ExerciseLog>();
   public isNonDeletable = input.required<boolean>();
 
+  private readonly queryBus = inject(QueryBus);
+  private readonly commandBus = inject(CommandBus);
+  private readonly dialogService = inject(DialogService);
+
   protected readonly testIds = computed(() => {
     const { exerciseId } = this.exerciseLog();
     return {
       exerciseCardHeader: `exercise-card-header-${exerciseId}`,
-      showMediaButton: `exercise-card-show-media-button-${exerciseId}`,
+      showSetFormButton: `exercise-card-show-set-form-button-${exerciseId}`,
     };
   });
 
   protected readonly link = computed(() =>
     this.isEditable() ? null : ['/exercises', this.exerciseLog().exerciseId],
   );
-  protected readonly displayActions = signal(false);
-  private readonly header = viewChild.required(MatCardHeader, { read: ElementRef });
-  private readonly eventService = inject(EventService);
-  private readonly destroyRef = inject(DestroyRef);
 
-  constructor() {
-    this.eventService
-      .listen(ElementClickedEvent)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(({ element }) => {
-        if (!(this.header().nativeElement as HTMLElement).contains(element)) {
-          this.displayActions.set(false);
-        }
-      });
-  }
-
-  protected activateActions(): void {
-    if (this.isEditable()) {
-      this.displayActions.set(true);
-    }
+  protected async showSetForm(event: Event): Promise<void> {
+    event.stopPropagation();
+    const { exerciseId } = this.exerciseLog();
+    const set = await this.queryBus.execute(new GetInitialSetForExerciseIdQuery(exerciseId));
+    this.dialogService.open(
+      UpsertSet,
+      (setData: SetData) => this.commandBus.dispatch(new CreateSetCommand(setData, exerciseId)),
+      {
+        data: {
+          set,
+          label: 'Add Set',
+          button: 'Save',
+          exerciseId,
+        } as UpsertSetDialogData,
+      },
+    );
   }
 }

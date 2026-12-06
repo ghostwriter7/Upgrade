@@ -1,11 +1,9 @@
 <mat-card>
   @let ids = testIds();
-  <mat-card-header
-    [attr.data-testid]="ids.exerciseCardHeader" class="exercise-header"
-    (click)="activateActions()">
+  <mat-card-header [attr.data-testid]="ids.exerciseCardHeader" class="exercise-header">
     <mat-card-title [routerLink]="link()">{{ exerciseLog().exerciseId | exerciseName }}</mat-card-title>
 
-    @if (displayActions()) {
+    @if (isEditable()) {
       <app-exercise-card-actions [exerciseLog]="exerciseLog()" [isNonDeletable]="isNonDeletable()" />
     }
   </mat-card-header>
@@ -28,4 +26,13 @@
       <app-exercise-log-summary [exerciseLog]="exerciseLog()" />
     }
   </mat-card-content>
+  @if (isEditable()) {
+    <mat-card-actions class="actions">
+      <button [attr.data-testid]="ids.showSetFormButton" matButton="outlined" (click)="showSetForm($event)">
+        <mat-icon>add</mat-icon>
+        Add Set
+      </button>
+    </mat-card-actions>
+
+  }
 </mat-card>

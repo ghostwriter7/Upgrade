@@ -16,6 +16,15 @@ import { ProgressGallery } from '@session/components/progress-gallery/progress-g
 import { ExerciseLogSummary } from '@session/components/exercise-log-summary/exercise-log-summary';
 import { bwSet } from '@test/fixtures/exercise-set.fixtures';
 import { provideRouter } from '@angular/router';
+import { DialogService } from '@common/service/dialog/dialog.service';
+import { QueryBus } from '@common/routers/query/query-bus';
+import { CommandBus } from '@common/routers/command/command-bus';
+import { SetData } from '@session/components/set-form/set-data.interface';
+import {
+  GetInitialSetForExerciseIdQuery
+} from '@session/queries/get-initial-set-for-exercise-id/get-initial-set-for-exercise-id.query';
+import { CreateSetCommand } from '@session/commands/create-set/create-set.command';
+import { UpsertSet } from '@session/components/upsert-set/upsert-set.component';
 
 @Component({
   selector: 'app-exercise-card-actions',
@@ -65,14 +74,27 @@ describe('ExerciseCard', () => {
   let fixture: ComponentFixture<ExerciseCard>;
   let eventServiceMock: { listen: Mock };
   let eventSubject: Subject<ElementClickedEvent>;
+  let dialogServiceMock: { open: Mock };
+  let queryBus: { execute: Mock };
+  let commandBusMock: { dispatch: Mock };
 
   const exerciseLog = new ExerciseLog('sessionId', 'exerciseId').withSet(bwSet(0, 5));
 
   beforeEach(async () => {
     eventSubject = new Subject<ElementClickedEvent>();
     eventServiceMock = { listen: vi.fn().mockReturnValue(eventSubject) };
+    dialogServiceMock = { open: vi.fn() };
+    queryBus = { execute: vi.fn() };
+    commandBusMock = { dispatch: vi.fn() };
+
     await TestBed.configureTestingModule({
-      providers: [provideRouter([]), { provide: EventService, useValue: eventServiceMock }],
+      providers: [
+        provideRouter([]),
+        { provide: EventService, useValue: eventServiceMock },
+        { provide: DialogService, useValue: dialogServiceMock },
+        { provide: QueryBus, useValue: queryBus },
+        { provide: CommandBus, useValue: commandBusMock },
+      ],
       imports: [ExerciseCard],
     })
       .overrideComponent(ExerciseCard, {
@@ -115,10 +137,11 @@ describe('ExerciseCard', () => {
     fixture.debugElement.query(
       By.css(`[data-testid=exercise-card-header-${exerciseLog.exerciseId}]`),
     ).nativeElement as HTMLDivElement;
-  const getShowMediaButton = () =>
+  const getShowSetFormButton = () =>
     fixture.debugElement.query(
-      By.css(`[data-testid=exercise-card-show-media-button-${exerciseLog.exerciseId}]`),
+      By.css(`[data-testid=exercise-card-show-set-form-button-${exerciseLog.exerciseId}]`),
     )?.nativeElement as HTMLButtonElement | undefined;
+
 
   it('should display action buttons upon clicking on the header', () => {
     fixture.componentRef.setInput('isEditable', true);
@@ -138,36 +161,38 @@ describe('ExerciseCard', () => {
     expect(getActions()).toBeNull();
   });
 
-  it('should not display the Show Media button when the exercise log has no associated media', () =>
-    expect(getShowMediaButton()).toBeUndefined());
-
-  it('should listen for ElementClickedEvent', () =>
-    expect(eventServiceMock.listen).toHaveBeenCalledExactlyOnceWith(ElementClickedEvent));
-
-  it('should hide actions when the ElementClickedEvent is emitted with a source outside of the exercise card', () => {
-    fixture.componentRef.setInput('isEditable', true);
-    getHeader().click();
+  it('should show set form and handle its response', async () => {
+    fixture.componentRef.setInput('isEditable', true)
     fixture.detectChanges();
-    expect(getActions()).toBeDefined();
+    const button = getShowSetFormButton()!;
+    const setData: SetData = {
+      reps: 1,
+      weight: 0,
+      duration: 0,
+      type: 'bodyweight',
+    };
+    queryBus.execute.mockResolvedValue(setData);
 
-    const event = new ElementClickedEvent(document.createElement('div'));
-    eventSubject.next(event);
+    await button.click();
 
-    fixture.detectChanges();
-
-    expect(getActions()).toBeNull();
-  });
-
-  it('should not hide actions when the ElementClickedEvent is emitted with a source inside of the header', () => {
-    fixture.componentRef.setInput('isEditable', true);
-    getHeader().click();
-    fixture.detectChanges();
-    expect(getActions()).toBeDefined();
-
-    eventSubject.next(new ElementClickedEvent(getHeader()));
-
-    fixture.detectChanges();
-
-    expect(getActions()).toBeDefined();
+    dialogServiceMock.open.mock.calls[0][1](setData);
+    expect(queryBus.execute).toHaveBeenCalledExactlyOnceWith(
+      new GetInitialSetForExerciseIdQuery(exerciseLog.exerciseId),
+    );
+    expect(commandBusMock.dispatch).toHaveBeenCalledExactlyOnceWith(
+      new CreateSetCommand(setData, exerciseLog.exerciseId),
+    );
+    expect(dialogServiceMock.open).toHaveBeenCalledExactlyOnceWith(
+      UpsertSet,
+      expect.any(Function),
+      {
+        data: {
+          set: { type: 'bodyweight', reps: 1, weight: 0, duration: 0 },
+          label: 'Add Set',
+          button: 'Save',
+          exerciseId: exerciseLog.exerciseId,
+        },
+      },
+    );
   });
 });

@@ -3,7 +3,6 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ExercisesControl } from './exercises-control';
 import { LibraryStore } from '@store/library.store';
 import { createLibraryStoreMock } from '@test/mocks/library-store.mock';
-import { computed } from '@angular/core';
 
 describe('ExercisesControl', () => {
   let component: ExercisesControl;
