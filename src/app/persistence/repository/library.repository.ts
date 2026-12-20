@@ -40,7 +40,7 @@ export class LibraryRepository extends Repository {
 
   public saveExercise(exercise: UpsertExercisePayload): Promise<void> {
     return this.database.execute(
-      `insert into exercise (id, name, units_of_measurement, is_favourite, type) values (:id, :name, :unitsOfMeasurement, :isFavourite, :type)`,
+      `insert into exercise (id, name, units_of_measurement, is_favourite, type, status) values (:id, :name, :unitsOfMeasurement, :isFavourite, :type, :status)`,
       toPayload(exercise),
     );
   }
