@@ -1,4 +1,3 @@
-import { BodyPart } from '@domain/enum/body-part.enum';
 import { createNanoId } from '@common/function/create-id.function';
 
 export class AngleMeasurement {
@@ -23,7 +22,6 @@ export class AngleMeasurement {
 export class Landmark {
   constructor(
     public readonly point: Point,
-    public readonly bodyPart?: BodyPart,
   ) {}
 }
 

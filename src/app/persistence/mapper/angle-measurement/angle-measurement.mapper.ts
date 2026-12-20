@@ -12,7 +12,7 @@ export class AngleMeasurementMapper implements Mapper<AngleMeasurement, AngleMea
       dto.exerciseLogId,
       dto.angle,
       dto.landmarks.map(
-        ({ point, bodyPart }) => new Landmark(new Point(point.x, point.y), bodyPart),
+        ({ point }) => new Landmark(new Point(point.x, point.y)),
       ),
     );
   }
@@ -23,9 +23,8 @@ export class AngleMeasurementMapper implements Mapper<AngleMeasurement, AngleMea
       mediaId: entity.mediaId,
       exerciseLogId: entity.exerciseLogId,
       angle: entity.angle,
-      landmarks: entity.landmarks.map(({ point, bodyPart }) => ({
+      landmarks: entity.landmarks.map(({ point }) => ({
         point: { x: point.x, y: point.y },
-        bodyPart,
       })),
     };
   }

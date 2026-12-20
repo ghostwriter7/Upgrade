@@ -1,14 +1,13 @@
 import { AngleMeasurement, Landmark, Point } from '@domain/model/measurement.model';
-import { BodyPart } from '@domain/enum/body-part.enum';
 import { AngleMeasurementMapper } from '@persistence/mapper/angle-measurement/angle-measurement.mapper';
 import { AngleMeasurementDto } from '@persistence/schema/angle-measurement.schema';
 
 describe('AngleMeasurementMapper', () => {
   it('should map an entity to a dto', () => {
     const entity = AngleMeasurement.new('mediaId', 'exerciseLogId', 50, [
-      new Landmark(new Point(0, 0), BodyPart.LeftAnkle),
-      new Landmark(new Point(0, 0), BodyPart.PelvisCenter),
-      new Landmark(new Point(0, 0), BodyPart.RightAnkle),
+      new Landmark(new Point(0, 0)),
+      new Landmark(new Point(0, 0)),
+      new Landmark(new Point(0, 0)),
     ]);
 
     const dto = AngleMeasurementMapper.INSTANCE.toDto(entity);
@@ -18,11 +17,7 @@ describe('AngleMeasurementMapper', () => {
       mediaId: entity.mediaId,
       exerciseLogId: entity.exerciseLogId,
       angle: 50,
-      landmarks: [
-        { point: { x: 0, y: 0 }, bodyPart: BodyPart.LeftAnkle },
-        { point: { x: 0, y: 0 }, bodyPart: BodyPart.PelvisCenter },
-        { point: { x: 0, y: 0 }, bodyPart: BodyPart.RightAnkle },
-      ],
+      landmarks: [{ point: { x: 0, y: 0 } }, { point: { x: 0, y: 0 } }, { point: { x: 0, y: 0 } }],
     });
   });
 
@@ -32,11 +27,7 @@ describe('AngleMeasurementMapper', () => {
       mediaId: 'mediaId',
       exerciseLogId: 'exerciseLogId',
       angle: 50,
-      landmarks: [
-        { point: { x: 0, y: 0 }, bodyPart: BodyPart.LeftAnkle },
-        { point: { x: 0, y: 0 }, bodyPart: BodyPart.PelvisCenter },
-        { point: { x: 0, y: 0 }, bodyPart: BodyPart.RightAnkle },
-      ],
+      landmarks: [{ point: { x: 0, y: 0 } }, { point: { x: 0, y: 0 } }, { point: { x: 0, y: 0 } }],
     };
 
     const entity = AngleMeasurementMapper.INSTANCE.toDomain(dto);
@@ -48,8 +39,7 @@ describe('AngleMeasurementMapper', () => {
       exerciseLogId: dto.exerciseLogId,
       angle: dto.angle,
       landmarks: dto.landmarks.map(
-        (landmark) =>
-          new Landmark(new Point(landmark.point.x, landmark.point.y), landmark.bodyPart),
+        (landmark) => new Landmark(new Point(landmark.point.x, landmark.point.y)),
       ),
     });
   });

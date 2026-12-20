@@ -6,7 +6,6 @@ import { ExerciseMedia } from '@domain/model/exercise-media.model';
 import { Constructor } from '@common/types/constructor.type';
 import { AngleMeasurement, Landmark } from '@domain/model/measurement.model';
 import { LibraryStore } from '@store/library.store';
-import { AngleMeasurementDefinition } from '@domain/interface/angle-measurement-definition.interface';
 import { MediaRepository } from '@persistence/repository/media.repository';
 import { FileService } from '@common/service/file/file.service';
 import { AngleMeasurementRepository } from '@persistence/repository/angle-measurement.repository';
@@ -32,20 +31,12 @@ export class CaptureProgressCommandHandler implements CommandHandler<CaptureProg
     this.fileService.persist(fileName, image);
 
     if (points && angle) {
-      const measurementDefinition = this.findMeasurementDefinition(exerciseId);
-
-      if (measurementDefinition && points.length !== measurementDefinition.landmarks.length)
-        throw new Error('Invalid number of points provided');
 
       const angleMeasurement = AngleMeasurement.new(
         media.id,
         exerciseLogId,
         angle,
-        measurementDefinition
-          ? measurementDefinition.landmarks.map(
-              (landmark, index) => new Landmark(points[index], landmark),
-            )
-          : points.map((point) => new Landmark(point)),
+        points.map((point) => new Landmark(point)),
       );
 
       this.angleMeasurementRepository.save(angleMeasurement);
@@ -58,12 +49,5 @@ export class CaptureProgressCommandHandler implements CommandHandler<CaptureProg
     if (!session) throw new Error('Session not found');
 
     return session.getExerciseById(exerciseId).id;
-  }
-
-  private findMeasurementDefinition(exerciseId: string): AngleMeasurementDefinition | undefined {
-    const exercise = this.libraryStore.exerciseById()[exerciseId];
-    if (!exercise) throw new Error(`Exercise with ID ${exerciseId} not found`);
-
-    return exercise.measurementDefinition;
   }
 }

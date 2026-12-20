@@ -6,7 +6,6 @@ import { CaptureProgressCommand } from './capture-progress.command';
 import { Session } from '@domain/model/session/session.model';
 import { Point } from '@domain/model/measurement.model';
 import { Exercise } from '@domain/model/exercise.model';
-import { BodyPart } from '@domain/enum/body-part.enum';
 import { signal, WritableSignal } from '@angular/core';
 import { LibraryStore } from '@store/library.store';
 import { MediaRepository } from '@persistence/repository/media.repository';
@@ -58,9 +57,6 @@ describe('CaptureProgressCommandHandler', () => {
     const exercise: Exercise = {
       id: exerciseId,
       name: 'Any Exercise',
-      measurementDefinition: {
-        landmarks: [BodyPart.RightAnkle, BodyPart.PelvisCenter, BodyPart.LeftAnkle],
-      },
       unitsOfMeasurement: [],
       isFavourite: false,
       stats: {
