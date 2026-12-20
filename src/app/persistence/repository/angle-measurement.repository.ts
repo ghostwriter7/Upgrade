@@ -9,10 +9,11 @@ export class AngleMeasurementRepository extends Repository {
   public save(measurement: AngleMeasurement): Promise<void> {
     return super.execute(
       `
-      insert into angle_measurement (media_id, exercise_log_id, angle, landmarks)
-      values (:mediaId, :exerciseLogId, :angle, :landmarks)
+      insert into angle_measurement (id, media_id, exercise_log_id, angle, landmarks)
+      values (:id, :mediaId, :exerciseLogId, :angle, :landmarks)
     `,
       {
+        id: measurement.id,
         mediaId: measurement.mediaId,
         exerciseLogId: measurement.exerciseLogId,
         angle: measurement.angle,
