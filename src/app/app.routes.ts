@@ -48,10 +48,6 @@ export const routes: Routes = [
     loadComponent: () => import('./library/components/exercise-view/exercise-view'),
   },
   {
-    path: 'habits',
-    loadComponent: () => import('./habits/components/habit-page/habit-page'),
-  },
-  {
     path: 'more',
     loadComponent: () => import('./ui/more-page/more-page'),
   },

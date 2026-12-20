@@ -16,7 +16,6 @@ export class TabBar {
     { path: '/home', icon: 'home', label: 'Home' },
     { path: '/exercises', icon: 'fitness_center', label: 'Exercises' },
     { path: '/session/new', icon: 'add', label: 'Start', isHighlight: true },
-    { path: '/habits', icon: 'insights', label: 'Habits' },
     { path: '/more', icon: 'settings', label: 'More' },
   ];
 }
